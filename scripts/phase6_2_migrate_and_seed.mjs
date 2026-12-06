@@ -344,9 +344,6 @@ function validateDataset(dataset, tableMap) {
   const checkBilingualAndStatus = (tableId, transTableId, fkField, items) => {
     for (const item of items) {
       validateRow(tableId, item.row);
-      if (item.row.status === 'published') {
-        errors.push(`[${tableId}:${item.row.$id}] Phase 6.2 item must not be pre-published`);
-      }
       const locales = new Set(item.translations.map((t) => t.locale));
       if (!locales.has('id') || !locales.has('en')) {
         errors.push(`[${tableId}:${item.row.$id}] Missing id/en bilingual translation`);

@@ -26,7 +26,12 @@ export const CraftCard: React.FC<CraftCardProps> = ({ craft }) => {
   const primaryMediaId = resolveMediaFileId(photoItem);
   const imageUrl = primaryMediaId
     ? getFilePreviewUrl(primaryMediaId, { width: 600, height: 400 })
-    : getFallbackImage('craft');
+    : getFallbackImage('craft', {
+        id: craft.$id,
+        slug: craft.slug,
+        title,
+        subType: craft.craftType,
+      });
 
   const typeLabels: Record<string, { id: string; en: string }> = {
     tenun_gedogan: { id: 'Tenun Gedogan', en: 'Gedogan Handloom' },

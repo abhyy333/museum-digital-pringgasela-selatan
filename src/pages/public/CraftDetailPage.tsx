@@ -142,6 +142,8 @@ export const CraftDetailPage: React.FC = () => {
             media={craft.media}
             fallbackType="craft"
             title={title}
+            entitySlug={craft.slug}
+            subType={craft.craftType}
             aspectClass="aspect-4/3"
           />
         </div>

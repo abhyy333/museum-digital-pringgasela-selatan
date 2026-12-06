@@ -26,7 +26,12 @@ export const CultureCard: React.FC<CultureCardProps> = ({ culture }) => {
   const primaryMediaId = resolveMediaFileId(photoItem);
   const imageUrl = primaryMediaId
     ? getFilePreviewUrl(primaryMediaId, { width: 600, height: 400 })
-    : getFallbackImage('culture');
+    : getFallbackImage('culture', {
+        id: culture.$id,
+        slug: culture.slug,
+        title,
+        subType: `${culture.categoryId || ''} ${culture.periodicity || ''}`,
+      });
 
   const periodicityMap: Record<string, { id: string; en: string }> = {
     rutin_mingguan: { id: 'Rutin Mingguan', en: 'Weekly Ritual' },

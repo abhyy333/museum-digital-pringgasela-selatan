@@ -29,7 +29,12 @@ export const MotifCard: React.FC<MotifCardProps> = ({ motif }) => {
   const primaryMediaId = resolveMediaFileId(photoItem);
   const imageUrl = primaryMediaId
     ? getFilePreviewUrl(primaryMediaId, { width: 600, height: 400 })
-    : getFallbackImage('motif');
+    : getFallbackImage('motif', {
+        id: motif.$id,
+        slug: motif.slug,
+        title: name,
+        codeName: motif.codeName || undefined,
+      });
 
   return (
     <article className="group bg-surface/95 rounded-[3px] border border-naturalBeige/80 overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col">

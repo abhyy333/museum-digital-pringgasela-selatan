@@ -4,7 +4,7 @@ export const PHASE6_2_CRAFTS = [
     slug: 'tenun-gedogan-pringgasela-selatan',
     categoryId: 'cat-tenun',
     craftType: 'tenun_gedogan',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     contributorId: 'p62-contrib-knp',
     translations: [
@@ -69,7 +69,7 @@ export const PHASE6_2_CRAFTS = [
     slug: 'tenun-rerempek-inovasi-sisa-benang',
     categoryId: 'cat-tenun',
     craftType: 'tenun_gedogan',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     contributorId: 'p62-contrib-knp',
     translations: [
@@ -116,7 +116,7 @@ export const PHASE6_2_CRAFTS = [
     slug: 'batik-sasambo-pringgasela-selatan',
     categoryId: 'p62-cat-batik-sasambo',
     craftType: 'batik_sasambo',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     contributorId: null,
     translations: [
@@ -169,7 +169,7 @@ export const PHASE6_2_CRAFTS = [
     slug: 'kerajinan-kayu-timba-gerah',
     categoryId: 'p62-cat-kriya-kayu',
     craftType: 'lainnya',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -216,7 +216,7 @@ export const PHASE6_2_CRAFTS = [
     slug: 'pewarna-alami-tenun-pringgasela-selatan',
     categoryId: 'cat-tenun',
     craftType: 'tenun_gedogan',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: 'p62-contrib-knp',
     translations: [
@@ -275,7 +275,7 @@ export const PHASE6_2_CRAFTS = [
     slug: 'katalog-motif-batik-sasambo-pringgasela',
     categoryId: 'p62-cat-motif-batik',
     craftType: 'batik_sasambo',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -331,7 +331,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'nyiru-jaja-bjangkongan',
     categoryId: 'p62-cat-tradisi-ritual',
     periodicity: 'tahunan',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     contributorId: 'p62-contrib-imam-andriansyah',
     translations: [
@@ -374,7 +374,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'musik-klenang-pringgasela-selatan',
     categoryId: 'p62-cat-seni-pertunjukan',
     periodicity: 'insidental',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -417,7 +417,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'zikir-zaman-pringgasela-selatan',
     categoryId: 'p62-cat-seni-pertunjukan',
     periodicity: 'insidental',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -460,7 +460,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'boteng-tunggul-lombok-timur',
     categoryId: 'p62-cat-tradisi-ritual',
     periodicity: 'insidental',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     contributorId: 'p62-contrib-siti-hidayati',
     translations: [
@@ -515,7 +515,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'kain-osap-tradisi-pemakaman',
     categoryId: 'p62-cat-tradisi-ritual',
     periodicity: 'siklus_hidup',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     contributorId: 'p62-contrib-siti-hidayati',
     translations: [
@@ -565,7 +565,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'tempat-air-terjun-gua-kopong',
     categoryId: 'p62-cat-tempat-warisan',
     periodicity: 'insidental',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -608,7 +608,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'tempat-makam-tgh-muhammad-toyyib',
     categoryId: 'p62-cat-tempat-warisan',
     periodicity: 'insidental',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -651,7 +651,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'tempat-persawahan-batu-tambun',
     categoryId: 'p62-cat-tempat-warisan',
     periodicity: 'insidental',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -694,7 +694,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'tempat-mata-air-timba-gerah',
     categoryId: 'p62-cat-tempat-warisan',
     periodicity: 'insidental',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -737,7 +737,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'tempat-sentra-batik-kedondong',
     categoryId: 'p62-cat-tempat-warisan',
     periodicity: 'insidental',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     contributorId: null,
     translations: [
@@ -786,7 +786,7 @@ export const PHASE6_2_CULTURES = [
     slug: 'tempat-sentra-tenun-gubuk-lauk',
     categoryId: 'p62-cat-tempat-warisan',
     periodicity: 'insidental',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     contributorId: 'p62-contrib-knp',
     translations: [
@@ -839,7 +839,7 @@ export const PHASE6_2_HISTORY = [
     startYear: null,
     endYear: null,
     sortOrder: 2,
-    status: 'draft',
+    status: 'published',
     translations: [
       {
         locale: 'id',
@@ -877,7 +877,7 @@ export const PHASE6_2_HISTORY = [
     startYear: null,
     endYear: null,
     sortOrder: 3,
-    status: 'in_review',
+    status: 'published',
     translations: [
       {
         locale: 'id',
@@ -915,7 +915,7 @@ export const PHASE6_2_HISTORY = [
     startYear: 2015,
     endYear: 2026,
     sortOrder: 4,
-    status: 'in_review',
+    status: 'published',
     translations: [
       {
         locale: 'id',
@@ -965,7 +965,7 @@ export const PHASE6_2_HISTORY = [
     startYear: 2023,
     endYear: 2026,
     sortOrder: 5,
-    status: 'in_review',
+    status: 'published',
     translations: [
       {
         locale: 'id',

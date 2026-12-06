@@ -161,15 +161,19 @@ export const MotifDetailPage: React.FC = () => {
             media={mediaList}
             fallbackType="motif"
             title={name}
+            entitySlug={motif.slug}
+            codeName={motif.codeName || undefined}
             aspectClass="aspect-4/3"
           />
 
-          <p className="text-xs text-muted italic text-center">
-            {t(
-              '* Dokumentasi visual resmi arsip tenun tradisional Desa Pringgasela Selatan.',
-              '* Official visual documentation from South Pringgasela traditional weaving archives.'
-            )}
-          </p>
+          {mediaList.length > 0 && (
+            <p className="text-xs text-muted italic text-center">
+              {t(
+                '* Dokumentasi visual resmi arsip tenun tradisional Desa Pringgasela Selatan.',
+                '* Official visual documentation from South Pringgasela traditional weaving archives.'
+              )}
+            </p>
+          )}
         </div>
 
         {/* Informant & Curatorial Sidebar (5 Cols) */}

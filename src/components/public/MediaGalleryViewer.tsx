@@ -9,6 +9,9 @@ interface MediaGalleryViewerProps {
   fallbackType: 'motif' | 'craft' | 'culture';
   title: string;
   aspectClass?: string;
+  entitySlug?: string;
+  subType?: string;
+  codeName?: string;
 }
 
 export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
@@ -16,6 +19,9 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
   fallbackType,
   title,
   aspectClass = 'aspect-4/3',
+  entitySlug,
+  subType,
+  codeName,
 }) => {
   const { locale, t } = useLanguage();
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -45,9 +51,14 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
         {!activeFileId ? (
           <div className="relative w-full h-full">
             <img
-              src={getFallbackImage(fallbackType)}
+              src={getFallbackImage(fallbackType, {
+                slug: entitySlug,
+                title,
+                subType,
+                codeName,
+              })}
               alt={title}
-              className="w-full h-full object-cover opacity-85"
+              className="w-full h-full object-cover opacity-90"
             />
             <div className="absolute inset-x-4 bottom-4 p-3 rounded-xl bg-charcoal/85 text-ivory backdrop-blur-xs border border-sand-200/20 flex items-center gap-2.5 text-xs">
               <Camera className="w-4 h-4 text-sand-200 shrink-0" />

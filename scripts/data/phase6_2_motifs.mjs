@@ -7,7 +7,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     translations: [
       {
@@ -69,7 +69,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     translations: [
       {
@@ -131,7 +131,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-flora-alam',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     translations: [
       {
@@ -193,7 +193,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
-    status: 'in_review',
+    status: 'published',
     isFeatured: true,
     translations: [
       {
@@ -243,7 +243,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -299,7 +299,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: null,
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -349,7 +349,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: null,
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -405,7 +405,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: 'p62-contrib-siti-hidayati',
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -467,7 +467,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-flora-alam',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
-    status: 'in_review',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -517,7 +517,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: null,
     contributorId: null,
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -571,7 +571,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: null,
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -625,7 +625,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: null,
     contributorId: null,
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {
@@ -679,7 +679,7 @@ export const PHASE6_2_MOTIFS = [
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: null,
     contributorId: null,
-    status: 'draft',
+    status: 'published',
     isFeatured: false,
     translations: [
       {

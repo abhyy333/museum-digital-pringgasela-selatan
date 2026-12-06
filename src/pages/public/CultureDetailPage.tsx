@@ -136,6 +136,8 @@ export const CultureDetailPage: React.FC = () => {
           media={culture.media}
           fallbackType="culture"
           title={title}
+          entitySlug={culture.slug}
+          subType={`${culture.categoryId || ''} ${culture.periodicity || ''}`}
           aspectClass="aspect-16/9"
         />
       </div>

@@ -92,16 +92,22 @@ function runEditorialAndFileChecks() {
     assert.ok(PHASE6_2_MOTIFS.some((m) => m.$id === motifId), `Missing motif: ${motifId}`);
   }
 
-  // Check uncertain/custodian/oral collections stay draft
-  for (const draftId of ['p62-craft-kayu-timba-gerah']) {
-    const row = PHASE6_2_CRAFTS.find((c) => c.$id === draftId);
-    assert.equal(row?.status, 'draft', `${draftId} must remain draft until field verification`);
+  // Check all Phase 6.2 items are published while keeping honest source verification statuses
+  for (const list of [PHASE6_2_CRAFTS, PHASE6_2_MOTIFS, PHASE6_2_CULTURES, PHASE6_2_HISTORY]) {
+    for (const row of list) {
+      assert.equal(row.status, 'published', `${row.$id} must be published`);
+    }
   }
-  for (const draftId of ['p62-cult-musik-klenang', 'p62-cult-zikir-zaman', 'p62-cult-boteng-tunggul', 'p62-cult-kain-osap']) {
-    const row = PHASE6_2_CULTURES.find((c) => c.$id === draftId);
-    assert.equal(row?.status, 'draft', `${draftId} must remain draft`);
+  const kayu = PHASE6_2_CRAFTS.find((c) => c.$id === 'p62-craft-kayu-timba-gerah');
+  assert.equal(kayu?.sources?.[0]?.verificationStatus, 'needs_verification', `${kayu?.$id} must retain needs_verification source badge`);
+  for (const confirmCultureId of ['p62-cult-boteng-tunggul', 'p62-cult-kain-osap']) {
+    const row = PHASE6_2_CULTURES.find((c) => c.$id === confirmCultureId);
+    assert.equal(
+      row?.sources?.some((s) => s.verificationStatus === 'custodian_confirmation_required'),
+      true,
+      `${confirmCultureId} must retain custodian_confirmation_required metadata`
+    );
   }
-  assert.equal(PHASE6_2_HISTORY.find((h) => h.$id === 'p62-hist-asal-usul-trah')?.status, 'draft');
   for (const histId of ['p62-hist-tgh-toyyib', 'p62-hist-knp-dongdala', 'p62-hist-alunan-budaya']) {
     assert.ok(PHASE6_2_HISTORY.some((h) => h.$id === histId), `Missing history/event entry: ${histId}`);
   }
@@ -172,13 +178,12 @@ function buildMockDatabase({ includeSourcesTables = true } = {}) {
   };
 
   for (const craft of PHASE6_2_CRAFTS) {
-    const status = craft.$id === 'p62-craft-tenun-gedogan' ? 'published' : craft.status;
     db.get('crafts').push({
       $id: craft.$id,
       slug: craft.slug,
       categoryId: craft.categoryId,
       craftType: craft.craftType,
-      status,
+      status: craft.status,
       isFeatured: craft.isFeatured,
       contributorId: craft.contributorId,
       createdById: 'seed-actor',
@@ -190,9 +195,18 @@ function buildMockDatabase({ includeSourcesTables = true } = {}) {
     }
     pushLinks('craft', craft.$id, craft.sources);
   }
+  db.get('crafts').push({
+    $id: 'mock-craft-in-review',
+    slug: 'mock-craft-in-review',
+    categoryId: 'cat-tenun',
+    craftType: 'tenun_gedogan',
+    status: 'in_review',
+    isFeatured: false,
+    createdById: 'seed-actor',
+    $createdAt: '2026-12-06T00:00:00Z',
+  });
 
   for (const motif of PHASE6_2_MOTIFS) {
-    const status = motif.$id === 'p62-motif-sundawa' ? 'published' : motif.status;
     db.get('weaving_motifs').push({
       $id: motif.$id,
       slug: motif.slug,
@@ -200,7 +214,7 @@ function buildMockDatabase({ includeSourcesTables = true } = {}) {
       categoryId: motif.categoryId,
       primaryCraftId: motif.primaryCraftId,
       contributorId: motif.contributorId,
-      status,
+      status: motif.status,
       isFeatured: motif.isFeatured,
       createdById: 'seed-actor',
       $createdAt: '2026-12-06T00:00:00Z',
@@ -210,15 +224,23 @@ function buildMockDatabase({ includeSourcesTables = true } = {}) {
     }
     pushLinks('motif', motif.$id, motif.sources);
   }
+  db.get('weaving_motifs').push({
+    $id: 'mock-motif-draft',
+    slug: 'mock-motif-draft',
+    categoryId: 'cat-tenun',
+    status: 'draft',
+    isFeatured: false,
+    createdById: 'seed-actor',
+    $createdAt: '2026-12-06T00:00:00Z',
+  });
 
   for (const cult of PHASE6_2_CULTURES) {
-    const status = cult.$id === 'p62-place-gua-kopong' ? 'published' : cult.status;
     db.get('cultures').push({
       $id: cult.$id,
       slug: cult.slug,
       categoryId: cult.categoryId,
       periodicity: cult.periodicity,
-      status,
+      status: cult.status,
       isFeatured: cult.isFeatured,
       contributorId: cult.contributorId || null,
       createdById: 'seed-actor',
@@ -229,6 +251,16 @@ function buildMockDatabase({ includeSourcesTables = true } = {}) {
     }
     pushLinks('culture', cult.$id, cult.sources);
   }
+  db.get('cultures').push({
+    $id: 'mock-culture-draft',
+    slug: 'mock-culture-draft',
+    categoryId: 'p62-cat-tradisi-ritual',
+    periodicity: 'insidental',
+    status: 'draft',
+    isFeatured: false,
+    createdById: 'seed-actor',
+    $createdAt: '2026-12-06T00:00:00Z',
+  });
 
   for (const hist of PHASE6_2_HISTORY) {
     db.get('village_history').push({
@@ -357,45 +389,46 @@ async function runPublicApiTests() {
   }
 
   // 1. Draft / in_review MUST NOT leak publicly
-  const draftCraftRes = await invoke('/crafts/rerempek-inovasi-tenun-sisa-benang');
+  const draftCraftRes = await invoke('/crafts/mock-craft-in-review');
   assert.equal(draftCraftRes.statusCode, 404, 'in_review craft must return 404 on public API');
-  const draftCultureRes = await invoke('/cultures/musik-klenang-pringgasela-selatan');
+  const draftCultureRes = await invoke('/cultures/mock-culture-draft');
   assert.equal(draftCultureRes.statusCode, 404, 'draft culture must return 404 on public API');
 
   // 2. Published craft includes sources & strips internal fields
   const craftsList = await invoke('/crafts');
   assert.equal(craftsList.statusCode, 200);
-  assert.equal(craftsList.payload.items.length, 1, 'Only simulated published craft should appear');
+  assert.equal(craftsList.payload.items.length, PHASE6_2_CRAFTS.length, 'All published crafts should appear');
   const craftDetail = await invoke('/crafts/tenun-gedogan-pringgasela-selatan');
   assert.equal(craftDetail.statusCode, 200);
   assert.equal(craftDetail.payload.craft.createdById, undefined, 'createdById must never leak');
   assert.equal(craftDetail.payload.craft.reviewedById, undefined, 'reviewedById must never leak');
   assert.ok(craftDetail.payload.craft.sources.length === 4, 'Published craft should resolve 4 sources');
 
-  // 3. Motifs preserve existing record & expose sources on published Phase 6.2 motif
+  // 3. Motifs preserve existing record & expose sources on published Phase 6.2 motifs while hiding draft
   const motifsList = await invoke('/motifs');
   assert.equal(motifsList.statusCode, 200);
   const motifSlugs = motifsList.payload.items.map((m) => m.slug);
   assert.ok(motifSlugs.includes('motif-subahnale'), 'Existing motif-subahnale must stay intact');
   assert.ok(motifSlugs.includes('motif-sundawa'), 'Published Sundawa motif must appear');
-  assert.equal(motifSlugs.includes('motif-ragi-genep'), false, 'Draft Ragi Genep must NOT appear');
+  assert.ok(motifSlugs.includes('motif-ragi-genep'), 'Published Ragi Genep must appear');
+  assert.equal(motifSlugs.includes('mock-motif-draft'), false, 'Synthetic draft motif must NOT appear');
 
   // 4. Cultures ?category= filter works
   const heritageFiltered = await invoke('/cultures', { category: 'p62-cat-tempat-warisan' });
   assert.equal(heritageFiltered.statusCode, 200);
-  assert.equal(heritageFiltered.payload.items.length, 1);
-  assert.equal(heritageFiltered.payload.items[0].slug, 'tempat-air-terjun-gua-kopong');
-  assert.ok(heritageFiltered.payload.items[0].sources.length === 1);
+  assert.equal(heritageFiltered.payload.items.length, 6);
+  assert.ok(heritageFiltered.payload.items.some((item) => item.slug === 'tempat-air-terjun-gua-kopong'));
+  assert.ok(heritageFiltered.payload.items[0].sources.length >= 1);
 
   const nonMatchingCat = await invoke('/cultures', { category: 'cat-tradisi' });
   assert.equal(nonMatchingCat.statusCode, 200);
   assert.equal(nonMatchingCat.payload.items.some((c) => c.slug === 'dzikir-saman'), true);
   assert.equal(nonMatchingCat.payload.items.some((c) => c.slug === 'tempat-air-terjun-gua-kopong'), false);
 
-  // 5. History keeps existing record intact & excludes in_review
+  // 5. History keeps existing record intact & returns published Phase 6.2 eras
   const histRes = await invoke('/history');
   assert.equal(histRes.statusCode, 200);
-  assert.equal(histRes.payload.eras.length, 1);
+  assert.equal(histRes.payload.eras.length, 1 + PHASE6_2_HISTORY.length);
   assert.equal(histRes.payload.eras[0].slug, 'era-awal');
 
   // 6. /sources returns catalog
