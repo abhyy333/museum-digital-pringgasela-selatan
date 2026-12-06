@@ -21,6 +21,9 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ErrorState } from '../../components/common/ErrorState';
 import { Badge } from '../../components/common/Badge';
 import { MediaGalleryViewer } from '../../components/public/MediaGalleryViewer';
+import { VerificationScopeBadge } from '../../components/public/VerificationScopeBadge';
+import { SourceAttributionPanel } from '../../components/public/SourceAttributionPanel';
+import { RelatedArchiveSection } from '../../components/public/RelatedArchiveSection';
 import { pickTranslation, useDocumentTitle } from '../../utils/i18n';
 
 export const MotifDetailPage: React.FC = () => {
@@ -132,12 +135,16 @@ export const MotifDetailPage: React.FC = () => {
             </span>
           )}
           <Badge variant="primary" size="md">
-            {t('Motif Tradisional Pringgasela', 'Pringgasela Traditional Motif')}
+            {t('Motif Tenun Pringgasela', 'Pringgasela Weaving Motif')}
           </Badge>
-          <Badge variant="success" size="md">
-            <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-            {t('Terverifikasi Dewan Kebudayaan Desa', 'Verified by Cultural Board')}
-          </Badge>
+          {motif.sources && motif.sources.length > 0 ? (
+            <VerificationScopeBadge sources={motif.sources} />
+          ) : (
+            <Badge variant="success" size="md">
+              <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+              {t('Arsip Kuratorial Desa', 'Village Curatorial Archive')}
+            </Badge>
+          )}
         </div>
 
         <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-text leading-tight">
@@ -219,13 +226,13 @@ export const MotifDetailPage: React.FC = () => {
                 <span>{t('Alat Tenun', 'Loom Type')}</span>
                 <span className="font-medium text-text">Gedogan (Cag-cag)</span>
               </div>
-              <div className="flex justify-between border-b border-border/40 pb-2">
-                <span>{t('Pewarna Alami', 'Dyeing')}</span>
-                <span className="font-medium text-text">Tarum (Indigo), Mahoni</span>
-              </div>
               <div className="flex justify-between">
-                <span>{t('Status Preservasi', 'Preservation Status')}</span>
-                <span className="font-semibold text-emerald-800">Warisan Budaya Hidup</span>
+                <span>{t('Status Rujukan', 'Reference Status')}</span>
+                <span className="font-semibold text-emerald-800">
+                  {motif.sources && motif.sources.length > 0
+                    ? `${motif.sources.length} ${t('Sumber Tercatat', 'Documented Sources')}`
+                    : t('Arsip Desa', 'Village Archive')}
+                </span>
               </div>
             </div>
           </div>
@@ -309,13 +316,22 @@ export const MotifDetailPage: React.FC = () => {
               <span>{t('Asal-Usul & Tutur Lisan', 'Origin Story & Oral Lineage')}</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-text">
-              {t('Warisan Sejarah Sejak Kesultanan Selaparang', 'Historical Lineage in Selaparang Era')}
+              {t('Asal-Usul Nama & Konteks Geografis', 'Origin & Geographic Context')}
             </h2>
             <div className="text-base text-text/90 leading-relaxed space-y-4 font-sans whitespace-pre-line bg-sand-100 p-6 rounded-2xl border border-border">
               {trans.originStory}
             </div>
           </section>
         )}
+
+        <SourceAttributionPanel sources={motif.sources} />
+
+        <RelatedArchiveSection
+          mode="motif"
+          currentId={motif.$id}
+          primaryCraftId={motif.primaryCraftId}
+          categoryId={motif.categoryId}
+        />
 
       </div>
 

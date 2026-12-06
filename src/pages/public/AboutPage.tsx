@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Landmark, Compass, Users, MapPin, Mail, Clock, ShieldCheck } from 'lucide-react';
+import { Landmark, Compass, Users, MapPin, Mail, Clock, ShieldCheck, BookOpen, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { publicApi } from '../../appwrite/publicApi';
+import { SourceRecord } from '../../types/schema';
+import { GEO_SCOPE_LABELS, getSourceTypeLabel } from '../../utils/sourceHelpers';
 import { useDocumentTitle } from '../../utils/i18n';
 
 export const AboutPage: React.FC = () => {
@@ -13,10 +15,14 @@ export const AboutPage: React.FC = () => {
     )
   );
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const [sources, setSources] = useState<SourceRecord[]>([]);
 
   useEffect(() => {
     publicApi.getSettings().then((res) => {
       setSettings(res.settings || {});
+    }).catch(() => {});
+    publicApi.getSources().then((res) => {
+      setSources(res.sources || []);
     }).catch(() => {});
   }, []);
 
@@ -120,11 +126,65 @@ export const AboutPage: React.FC = () => {
               {t('Jam Operasional', 'Visiting Hours')}:
             </span>
             <p className="text-muted leading-relaxed">
-              {settings.opening_hours || 'Senin – Sabtu: 08.00 – 16.00 WITA | Daring 24/7'}
+              {settings.opening_hours || 'Senin - Sabtu: 08.00 - 16.00 WITA | Daring 24/7'}
             </p>
           </div>
         </div>
       </section>
+
+      {sources.length > 0 && (
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-2">
+              <BookOpen className="w-4 h-4" />
+              {t('Rujukan Pustaka & Sumber Primer', 'Primary References & Bibliography')}
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-text">
+              {t('Katalog Sumber Terdokumentasi', 'Documented Source Catalog')}
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {sources.map((src) => {
+              const scope = GEO_SCOPE_LABELS[src.defaultGeoScope];
+              return (
+                <article
+                  key={src.$id}
+                  className="bg-surface rounded-2xl border border-border p-5 space-y-2 flex flex-col justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+                      <span className="px-2 py-0.5 rounded bg-sand-100 text-charcoal border border-border">
+                        [{scope?.code || '?'}] {scope ? scope[locale] : src.defaultGeoScope}
+                      </span>
+                      <span className="text-muted">{getSourceTypeLabel(src.sourceType, locale)}</span>
+                    </div>
+                    <h3 className="font-serif text-base font-bold text-text leading-snug">
+                      {src.title}
+                    </h3>
+                    <p className="text-xs text-muted">
+                      {src.authorInstitution}
+                      {src.publicationYear ? ` (${src.publicationYear})` : ''}
+                    </p>
+                  </div>
+                  {src.sourceUrl && (
+                    <div className="pt-2">
+                      <a
+                        href={src.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                      >
+                        <span>{t('Tautan Publikasi', 'Source Publication')}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
     </div>
   );

@@ -43,11 +43,22 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
         className={`rounded-2xl border border-border overflow-hidden bg-sand-100 ${aspectClass} shadow-sm relative group`}
       >
         {!activeFileId ? (
-          <img
-            src={getFallbackImage(fallbackType)}
-            alt={title}
-            className="w-full h-full object-cover"
-          />
+          <div className="relative w-full h-full">
+            <img
+              src={getFallbackImage(fallbackType)}
+              alt={title}
+              className="w-full h-full object-cover opacity-85"
+            />
+            <div className="absolute inset-x-4 bottom-4 p-3 rounded-xl bg-charcoal/85 text-ivory backdrop-blur-xs border border-sand-200/20 flex items-center gap-2.5 text-xs">
+              <Camera className="w-4 h-4 text-sand-200 shrink-0" />
+              <span>
+                {t(
+                  'Ilustrasi arsip sementara. Foto autentik lapangan dari Desa Pringgasela Selatan sedang dalam proses dokumentasi.',
+                  'Archival placeholder visual. Authentic field photography from Desa Pringgasela Selatan is awaiting authorized documentation.'
+                )}
+              </span>
+            </div>
+          </div>
         ) : activeMediaType === 'video' ? (
           <video
             key={activeFileId}

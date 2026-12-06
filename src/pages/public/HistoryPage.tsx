@@ -6,6 +6,8 @@ import { VillageHistory } from '../../types/schema';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
+import { VerificationScopeBadge } from '../../components/public/VerificationScopeBadge';
+import { SourceAttributionPanel } from '../../components/public/SourceAttributionPanel';
 import { pickTranslation, useDocumentTitle } from '../../utils/i18n';
 
 export const HistoryPage: React.FC = () => {
@@ -83,11 +85,14 @@ export const HistoryPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
                     <span className="flex items-center gap-2 font-mono text-sm font-bold text-accent bg-accent/10 px-3 py-1 rounded-md">
                       <Calendar className="w-4 h-4" />
-                      {era.startYear ? `${era.startYear} ${era.endYear ? `– ${era.endYear}` : '– Kini'}` : 'Era Leluhur'}
+                      {era.startYear ? `${era.startYear} ${era.endYear ? `- ${era.endYear}` : '- Kini'}` : t('Konteks Kewilayahan', 'Regional Context')}
                     </span>
-                    <span className="text-xs uppercase tracking-wider text-muted font-medium">
-                      {t(`Fase ${index + 1}`, `Phase ${index + 1}`)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <VerificationScopeBadge sources={era.sources} compact />
+                      <span className="text-xs uppercase tracking-wider text-muted font-medium">
+                        {t(`Fase ${index + 1}`, `Phase ${index + 1}`)}
+                      </span>
+                    </div>
                   </div>
 
                   <h3 className="font-serif text-2xl sm:text-3xl font-bold text-text">
@@ -117,6 +122,8 @@ export const HistoryPage: React.FC = () => {
                       <p className="text-text/80">{legacy}</p>
                     </div>
                   )}
+
+                  <SourceAttributionPanel sources={era.sources} />
                 </article>
 
               </div>

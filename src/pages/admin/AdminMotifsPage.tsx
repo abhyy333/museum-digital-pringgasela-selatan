@@ -26,6 +26,8 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { EntityMediaManager, GalleryDraftItem } from '../../components/admin/EntityMediaManager';
+import { EntitySourceManager } from '../../components/admin/EntitySourceManager';
+import { AdminSourceStatusBadge } from '../../components/admin/AdminSourceStatusBadge';
 import { buildCreatorRowPermissions, formatAppwriteError, recordAuditLog } from '../../utils/audit';
 import {
   cascadeDeleteEntityChildren,
@@ -36,6 +38,13 @@ import {
   slugifyInput,
   syncEntityGallery,
 } from '../../utils/cmsHelpers';
+import {
+  EditableEntitySourceItem,
+  loadBatchSourceSummary,
+  loadEntitySourceLinks,
+  syncEntitySources,
+} from '../../utils/sourceHelpers';
+import type { EntitySourceLink } from '../../types/schema';
 
 interface MotifDraftState {
   slug: string;
@@ -63,10 +72,12 @@ export const AdminMotifsPage: React.FC = () => {
   const { user, canPublish, canDelete, refreshAuth } = useAuth();
   const [motifs, setMotifs] = useState<WeavingMotif[]>([]);
   const [mediaCounts, setMediaCounts] = useState<Record<string, number>>({});
+  const [sourceSummary, setSourceSummary] = useState<Record<string, EntitySourceLink[]>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | PublicationStatus>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMotif, setEditingMotif] = useState<WeavingMotif | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -97,8 +108,9 @@ export const AdminMotifsPage: React.FC = () => {
   const [historicalUsageEn, setHistoricalUsageEn] = useState('');
   const [originStoryEn, setOriginStoryEn] = useState('');
 
-  // Attached Media Gallery
+  // Attached Media Gallery & Sources
   const [galleryItems, setGalleryItems] = useState<GalleryDraftItem[]>([]);
+  const [sourceLinks, setSourceLinks] = useState<EditableEntitySourceItem[]>([]);
 
   const draftKey = editingMotif ? `motif_${editingMotif.$id}` : 'motif_new';
 
@@ -138,6 +150,11 @@ export const AdminMotifsPage: React.FC = () => {
         })
       );
 
+      const sourceMap = await loadBatchSourceSummary(
+        'motif',
+        withTrans.map((m) => m.$id)
+      );
+      setSourceSummary(sourceMap);
       setMotifs(withTrans);
       setCategories(catsRes.rows as unknown as Category[]);
       setContributors(contribsRes.rows as unknown as Contributor[]);
@@ -252,6 +269,9 @@ export const AdminMotifsPage: React.FC = () => {
 
     setGalleryItems([]);
     setPendingDraft(loadDraftFromSession<MotifDraftState>('motif_new'));
+    setGalleryItems([]);
+    setSourceLinks([]);
+    setPendingDraft(loadDraftFromSession<MotifDraftState>('motif_new'));
     setAlertMsg(null);
     setModalOpen(true);
   };
@@ -283,20 +303,48 @@ export const AdminMotifsPage: React.FC = () => {
     setOriginStoryEn(enTrans?.originStory || '');
 
     setGalleryItems([]);
+    setSourceLinks([]);
     setPendingDraft(loadDraftFromSession<MotifDraftState>(`motif_${m.$id}`));
     setAlertMsg(null);
     setModalOpen(true);
 
     try {
-      const attached = await loadEntityGallery('motif', m.$id);
+      const [attached, existingSources] = await Promise.all([
+        loadEntityGallery('motif', m.$id),
+        loadEntitySourceLinks('motif', m.$id),
+      ]);
       setGalleryItems(attached);
+      setSourceLinks(
+        existingSources.map((s) => ({
+          sourceId: s.sourceId,
+          geographicScope: s.geographicScope,
+          verificationStatus: s.verificationStatus,
+          citationDetail: s.citationDetail || '',
+          lastReviewedDate: s.lastReviewedDate || new Date().toISOString().slice(0, 10),
+        }))
+      );
     } catch {
       setGalleryItems([]);
+      setSourceLinks([]);
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      status === 'published' &&
+      sourceLinks.some(
+        (s) =>
+          s.verificationStatus === 'custodian_confirmation_required' ||
+          s.verificationStatus === 'draft_oral'
+      )
+    ) {
+      setAlertMsg({
+        type: 'error',
+        text: 'Motif dengan sumber yang masih menunggu konfirmasi tokoh adat atau tutur lisan tidak dapat diterbitkan. Simpan sebagai draft atau in_review.',
+      });
+      return;
+    }
     const normalizedSlug = slugifyInput(slug || nameId);
     if (!normalizedSlug || !nameId.trim() || !philosophyId.trim()) {
       setAlertMsg({
@@ -429,6 +477,7 @@ export const AdminMotifsPage: React.FC = () => {
 
       // Sync ordered multi-photo gallery & pattern diagrams
       await syncEntityGallery('motif', motifId!, galleryItems, userId);
+      await syncEntitySources('motif', motifId!, sourceLinks);
 
       await recordAuditLog({
         actorUserId: userId,
@@ -519,6 +568,7 @@ export const AdminMotifsPage: React.FC = () => {
   };
 
   const filtered = motifs.filter((m) => {
+    if (statusFilter !== 'all' && m.status !== statusFilter) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     const idName = m.translations?.find((t) => t.locale === 'id')?.name?.toLowerCase() || '';
@@ -574,15 +624,29 @@ export const AdminMotifsPage: React.FC = () => {
         </div>
       )}
 
-      <div className="bg-surface p-4 rounded-xl border border-border shadow-xs flex items-center gap-3">
-        <Search className="w-4 h-4 text-muted" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari slug motif, nama, atau kode..."
-          className="w-full text-xs bg-transparent focus:outline-hidden"
-        />
+      <div className="bg-surface p-4 rounded-xl border border-border shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex items-center gap-3 flex-1">
+          <Search className="w-4 h-4 text-muted shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari slug motif, nama, atau kode..."
+            className="w-full text-xs bg-transparent focus:outline-hidden"
+          />
+        </div>
+        <select
+          aria-label="Filter status publikasi motif"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | PublicationStatus)}
+          className="px-3 py-2 rounded-lg border border-border bg-sand-50 text-xs font-medium"
+        >
+          <option value="all">Semua Status ({motifs.length})</option>
+          <option value="draft">Draft</option>
+          <option value="in_review">In Review</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
       </div>
 
       {loading ? (
@@ -595,7 +659,7 @@ export const AdminMotifsPage: React.FC = () => {
                 <tr>
                   <th className="px-6 py-3.5">Kode</th>
                   <th className="px-6 py-3.5">Nama Motif (ID / EN)</th>
-                  <th className="px-6 py-3.5">Slug</th>
+                  <th className="px-6 py-3.5">Sumber & Cakupan</th>
                   <th className="px-6 py-3.5">Media</th>
                   <th className="px-6 py-3.5">Status</th>
                   <th className="px-6 py-3.5">Unggulan</th>
@@ -619,8 +683,11 @@ export const AdminMotifsPage: React.FC = () => {
                         ) : (
                           <div className="text-[10px] text-amber-700">Belum ada terjemahan EN</div>
                         )}
+                        <div className="text-[11px] text-muted font-mono mt-0.5">{m.slug}</div>
                       </td>
-                      <td className="px-6 py-4 text-muted font-mono">{m.slug}</td>
+                      <td className="px-6 py-4">
+                        <AdminSourceStatusBadge links={sourceSummary[m.$id]} />
+                      </td>
                       <td className="px-6 py-4">
                         <span className="inline-flex items-center gap-1 font-mono text-muted">
                           <ImageIcon className="w-3.5 h-3.5" /> {count}
@@ -1005,6 +1072,8 @@ export const AdminMotifsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <EntitySourceManager items={sourceLinks} onChange={setSourceLinks} />
 
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
             <button

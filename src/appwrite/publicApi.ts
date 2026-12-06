@@ -10,6 +10,7 @@ import {
   CategoriesResponse,
   ContributorsResponse,
   SettingsResponse,
+  SourcesResponse,
 } from '../types/api';
 
 async function invokePublicApi<T>(path: string, query: Record<string, any> = {}): Promise<T> {
@@ -68,7 +69,7 @@ export const publicApi = {
     invokePublicApi<CraftDetailResponse>(`/crafts/${slug}`),
 
   // Cultures & Traditions
-  getCultures: (params: { limit?: number; offset?: number } = {}) =>
+  getCultures: (params: { limit?: number; offset?: number; category?: string } = {}) =>
     invokePublicApi<CulturesResponse>('/cultures', params),
 
   getCultureBySlug: (slug: string) =>
@@ -84,6 +85,10 @@ export const publicApi = {
 
   getContributors: (type?: string) =>
     invokePublicApi<ContributorsResponse>('/contributors', type ? { type } : {}),
+
+  // Sources & References
+  getSources: (sourceType?: string) =>
+    invokePublicApi<SourcesResponse>('/sources', sourceType ? { sourceType } : {}),
 
   // Public Settings
   getSettings: () =>

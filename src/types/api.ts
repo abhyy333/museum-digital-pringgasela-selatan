@@ -1,4 +1,4 @@
-import { Category, Contributor, Craft, Culture, VillageHistory, WeavingMotif } from './schema';
+import { Category, Contributor, Craft, Culture, SourceRecord, VillageHistory, WeavingMotif } from './schema';
 
 export interface PaginatedResponse<T> {
   total: number;
@@ -42,4 +42,9 @@ export interface ContributorsResponse {
 
 export interface SettingsResponse {
   settings: Record<string, string>;
+}
+
+export interface SourcesResponse {
+  total: number;
+  sources: SourceRecord[];
 }

@@ -26,6 +26,8 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { EntityMediaManager, GalleryDraftItem } from '../../components/admin/EntityMediaManager';
+import { EntitySourceManager } from '../../components/admin/EntitySourceManager';
+import { AdminSourceStatusBadge } from '../../components/admin/AdminSourceStatusBadge';
 import { buildCreatorRowPermissions, formatAppwriteError, recordAuditLog } from '../../utils/audit';
 import {
   cascadeDeleteEntityChildren,
@@ -36,6 +38,13 @@ import {
   slugifyInput,
   syncEntityGallery,
 } from '../../utils/cmsHelpers';
+import {
+  EditableEntitySourceItem,
+  loadBatchSourceSummary,
+  loadEntitySourceLinks,
+  syncEntitySources,
+} from '../../utils/sourceHelpers';
+import type { EntitySourceLink } from '../../types/schema';
 
 interface CultureDraftState {
   slug: string;
@@ -61,10 +70,12 @@ export const AdminCulturesPage: React.FC = () => {
   const { user, canPublish, canDelete, refreshAuth } = useAuth();
   const [cultures, setCultures] = useState<Culture[]>([]);
   const [mediaCounts, setMediaCounts] = useState<Record<string, number>>({});
+  const [sourceSummary, setSourceSummary] = useState<Record<string, EntitySourceLink[]>>({});
   const [categories, setCategories] = useState<Category[]>([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | PublicationStatus>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCulture, setEditingCulture] = useState<Culture | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -93,8 +104,9 @@ export const AdminCulturesPage: React.FC = () => {
   const [ritualProcedureEn, setRitualProcedureEn] = useState('');
   const [spiritualValueEn, setSpiritualValueEn] = useState('');
 
-  // Gallery (Photos / Video / Audio Chant)
+  // Gallery (Photos / Video / Audio Chant) & Sources
   const [galleryItems, setGalleryItems] = useState<GalleryDraftItem[]>([]);
+  const [sourceLinks, setSourceLinks] = useState<EditableEntitySourceItem[]>([]);
 
   const draftKey = editingCulture ? `culture_${editingCulture.$id}` : 'culture_new';
 
@@ -134,6 +146,11 @@ export const AdminCulturesPage: React.FC = () => {
         })
       );
 
+      const sourceMap = await loadBatchSourceSummary(
+        'culture',
+        withTrans.map((c) => c.$id)
+      );
+      setSourceSummary(sourceMap);
       setCultures(withTrans);
       setCategories(catsRes.rows as unknown as Category[]);
       setContributors(contribsRes.rows as unknown as Contributor[]);
@@ -236,6 +253,8 @@ export const AdminCulturesPage: React.FC = () => {
     setSpiritualValueEn('');
 
     setGalleryItems([]);
+    setGalleryItems([]);
+    setSourceLinks([]);
     setPendingDraft(loadDraftFromSession<CultureDraftState>('culture_new'));
     setAlertMsg(null);
     setModalOpen(true);
@@ -266,20 +285,48 @@ export const AdminCulturesPage: React.FC = () => {
     setSpiritualValueEn(enTrans?.spiritualValue || '');
 
     setGalleryItems([]);
+    setSourceLinks([]);
     setPendingDraft(loadDraftFromSession<CultureDraftState>(`culture_${c.$id}`));
     setAlertMsg(null);
     setModalOpen(true);
 
     try {
-      const attached = await loadEntityGallery('culture', c.$id);
+      const [attached, existingSources] = await Promise.all([
+        loadEntityGallery('culture', c.$id),
+        loadEntitySourceLinks('culture', c.$id),
+      ]);
       setGalleryItems(attached);
+      setSourceLinks(
+        existingSources.map((s) => ({
+          sourceId: s.sourceId,
+          geographicScope: s.geographicScope,
+          verificationStatus: s.verificationStatus,
+          citationDetail: s.citationDetail || '',
+          lastReviewedDate: s.lastReviewedDate || new Date().toISOString().slice(0, 10),
+        }))
+      );
     } catch {
       setGalleryItems([]);
+      setSourceLinks([]);
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      status === 'published' &&
+      sourceLinks.some(
+        (s) =>
+          s.verificationStatus === 'custodian_confirmation_required' ||
+          s.verificationStatus === 'draft_oral'
+      )
+    ) {
+      setAlertMsg({
+        type: 'error',
+        text: 'Entri budaya/tradisi dengan sumber menunggu konfirmasi tokoh adat atau tutur lisan tidak dapat diterbitkan. Simpan sebagai draft atau in_review.',
+      });
+      return;
+    }
     const normalizedSlug = slugifyInput(slug || titleId);
     const chosenCat =
       categoryId || categories.find((c) => c.type === 'culture')?.$id || categories[0]?.$id;
@@ -404,6 +451,7 @@ export const AdminCulturesPage: React.FC = () => {
       }
 
       await syncEntityGallery('culture', cultureId!, galleryItems, userId);
+      await syncEntitySources('culture', cultureId!, sourceLinks);
 
       await recordAuditLog({
         actorUserId: userId,
@@ -481,6 +529,7 @@ export const AdminCulturesPage: React.FC = () => {
   };
 
   const filtered = cultures.filter((c) => {
+    if (statusFilter !== 'all' && c.status !== statusFilter) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     const idTitle = c.translations?.find((t) => t.locale === 'id')?.title?.toLowerCase() || '';
@@ -532,15 +581,29 @@ export const AdminCulturesPage: React.FC = () => {
         </div>
       )}
 
-      <div className="bg-surface p-4 rounded-xl border border-border shadow-xs flex items-center gap-3">
-        <Search className="w-4 h-4 text-muted" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari slug atau nama tradisi budaya..."
-          className="w-full text-xs bg-transparent focus:outline-hidden"
-        />
+      <div className="bg-surface p-4 rounded-xl border border-border shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex items-center gap-3 flex-1">
+          <Search className="w-4 h-4 text-muted shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari slug atau nama tradisi budaya..."
+            className="w-full text-xs bg-transparent focus:outline-hidden"
+          />
+        </div>
+        <select
+          aria-label="Filter status publikasi budaya"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | PublicationStatus)}
+          className="px-3 py-2 rounded-lg border border-border bg-sand-50 text-xs font-medium"
+        >
+          <option value="all">Semua Status ({cultures.length})</option>
+          <option value="draft">Draft</option>
+          <option value="in_review">In Review</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
       </div>
 
       {loading ? (
@@ -553,7 +616,7 @@ export const AdminCulturesPage: React.FC = () => {
                 <tr>
                   <th className="px-6 py-3.5">Nama Tradisi (ID / EN)</th>
                   <th className="px-6 py-3.5">Periodisitas</th>
-                  <th className="px-6 py-3.5">Slug</th>
+                  <th className="px-6 py-3.5">Sumber & Cakupan</th>
                   <th className="px-6 py-3.5">Media</th>
                   <th className="px-6 py-3.5">Status</th>
                   <th className="px-6 py-3.5 text-right">Aksi</th>
@@ -572,9 +635,12 @@ export const AdminCulturesPage: React.FC = () => {
                         ) : (
                           <div className="text-[10px] text-amber-700">Belum ada terjemahan EN</div>
                         )}
+                        <div className="text-[11px] text-muted font-mono mt-0.5">{c.slug}</div>
                       </td>
                       <td className="px-6 py-4 font-mono text-muted">{c.periodicity}</td>
-                      <td className="px-6 py-4 text-muted font-mono">{c.slug}</td>
+                      <td className="px-6 py-4">
+                        <AdminSourceStatusBadge links={sourceSummary[c.$id]} />
+                      </td>
                       <td className="px-6 py-4 font-mono text-muted">
                         <span className="inline-flex items-center gap-1">
                           <ImageIcon className="w-3.5 h-3.5" /> {mediaCounts[c.$id] || 0}
@@ -890,6 +956,8 @@ export const AdminCulturesPage: React.FC = () => {
               />
             </div>
           </div>
+
+          <EntitySourceManager items={sourceLinks} onChange={setSourceLinks} />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button

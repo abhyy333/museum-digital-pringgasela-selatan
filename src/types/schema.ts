@@ -14,6 +14,72 @@ export type CulturePeriodicity = 'rutin_mingguan' | 'tahunan' | 'siklus_hidup' |
 
 export type MediaType = 'image' | 'video' | 'audio' | 'document';
 
+export type SourceType =
+  | 'official_profile'
+  | 'academic_journal'
+  | 'ministry_inventory'
+  | 'news_report'
+  | 'university_outreach'
+  | 'thesis'
+  | 'oral_history';
+
+export type GeographicScope =
+  | 'pringgasela_selatan'
+  | 'pringgasela_general'
+  | 'east_lombok_sasak'
+  | 'oral_awaiting_verification';
+
+export type VerificationStatus =
+  | 'verified'
+  | 'needs_verification'
+  | 'custodian_confirmation_required'
+  | 'draft_oral';
+
+export type SourceEntityType = 'craft' | 'motif' | 'culture' | 'history' | 'contributor';
+
+export interface SourceRecord extends BaseEntity {
+  slug: string;
+  title: string;
+  authorInstitution: string;
+  publicationYear?: number | null;
+  sourceUrl?: string | null;
+  sourceType: SourceType;
+  defaultGeoScope: GeographicScope;
+  researchMethod?: string | null;
+  notesId?: string | null;
+  notesEn?: string | null;
+}
+
+export interface EntitySourceLink extends BaseEntity {
+  entityType: SourceEntityType;
+  entityId: string;
+  sourceId: string;
+  geographicScope: GeographicScope;
+  verificationStatus: VerificationStatus;
+  citationDetail?: string | null;
+  lastReviewedDate?: string | null;
+  sortOrder: number;
+}
+
+export interface ResolvedSourceItem {
+  linkId?: string;
+  sourceId: string;
+  slug: string;
+  title: string;
+  authorInstitution: string;
+  publicationYear?: number | null;
+  sourceUrl?: string | null;
+  sourceType: SourceType;
+  geographicScope: GeographicScope;
+  verificationStatus: VerificationStatus;
+  researchMethod?: string | null;
+  citationDetail?: string | null;
+  lastReviewedDate?: string | null;
+  notesId?: string | null;
+  notesEn?: string | null;
+  sortOrder: number;
+}
+
 export interface BaseEntity {
   $id: string;
   $createdAt?: string;
@@ -51,6 +117,7 @@ export interface Contributor extends BaseEntity {
   photoFileId?: string | null;
   bioId?: string | null;
   bioEn?: string | null;
+  sources?: ResolvedSourceItem[];
 }
 
 export interface ResolvedMediaItem {
@@ -81,6 +148,7 @@ export interface Craft extends BaseEntity {
   translations?: CraftTranslation[];
   contributor?: Contributor | null;
   media?: ResolvedMediaItem[];
+  sources?: ResolvedSourceItem[];
 }
 
 export interface CraftTranslation extends BaseEntity {
@@ -107,6 +175,7 @@ export interface WeavingMotif extends BaseEntity {
   translations?: MotifTranslation[];
   contributor?: Contributor | null;
   media?: ResolvedMediaItem[];
+  sources?: ResolvedSourceItem[];
 }
 
 export interface MotifTranslation extends BaseEntity {
@@ -131,6 +200,7 @@ export interface Culture extends BaseEntity {
   translations?: CultureTranslation[];
   contributor?: Contributor | null;
   media?: ResolvedMediaItem[];
+  sources?: ResolvedSourceItem[];
 }
 
 export interface CultureTranslation extends BaseEntity {
@@ -148,9 +218,10 @@ export interface VillageHistory extends BaseEntity {
   startYear?: number | null;
   endYear?: number | null;
   sortOrder: number;
-  status: 'draft' | 'published';
+  status: PublicationStatus;
   createdById: string;
   translations?: HistoryTranslation[];
+  sources?: ResolvedSourceItem[];
 }
 
 export interface HistoryTranslation extends BaseEntity {

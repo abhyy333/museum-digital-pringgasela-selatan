@@ -32,7 +32,7 @@ export const MotifsPage: React.FC = () => {
       setError(null);
       const [motifRes, catRes] = await Promise.all([
         publicApi.getMotifs({ limit: 50 }),
-        publicApi.getCategories('craft'),
+        publicApi.getCategories('motif'),
       ]);
       setMotifs(motifRes.items || []);
       setCategories(catRes.categories || []);

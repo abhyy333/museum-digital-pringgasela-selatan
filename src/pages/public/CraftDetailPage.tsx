@@ -8,6 +8,9 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ErrorState } from '../../components/common/ErrorState';
 import { Badge } from '../../components/common/Badge';
 import { MediaGalleryViewer } from '../../components/public/MediaGalleryViewer';
+import { VerificationScopeBadge } from '../../components/public/VerificationScopeBadge';
+import { SourceAttributionPanel } from '../../components/public/SourceAttributionPanel';
+import { RelatedArchiveSection } from '../../components/public/RelatedArchiveSection';
 import { pickTranslation, useDocumentTitle } from '../../utils/i18n';
 
 export const CraftDetailPage: React.FC = () => {
@@ -106,7 +109,7 @@ export const CraftDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 pt-2">
+        <div className="flex flex-wrap items-center gap-2 pt-2">
           <Badge variant="secondary" size="md">
             {craft.craftType === 'tenun_gedogan'
               ? 'Tenun Gedogan Pringgasela'
@@ -121,9 +124,10 @@ export const CraftDetailPage: React.FC = () => {
           {craft.isFeatured && (
             <Badge variant="accent" size="md">
               <Sparkles className="w-3.5 h-3.5 mr-1" />
-              {t('Mahakarya Unggulan', 'Masterpiece')}
+              {t('Mahakarya Unggulan', 'Featured Archive')}
             </Badge>
           )}
+          <VerificationScopeBadge sources={craft.sources} />
         </div>
 
         <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight text-text leading-tight">
@@ -211,6 +215,14 @@ export const CraftDetailPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        <SourceAttributionPanel sources={craft.sources} />
+
+        <RelatedArchiveSection
+          mode="craft"
+          currentId={craft.$id}
+          categoryId={craft.categoryId}
+        />
       </div>
 
     </article>

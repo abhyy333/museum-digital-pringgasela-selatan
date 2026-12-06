@@ -326,6 +326,7 @@ export const Navbar: React.FC = () => {
                       { to: '/motifs', label: t('Motif Tenun', 'Weaving Motifs') },
                       { to: '/crafts', label: t('Alat & Pewarna', 'Looms & Dyes') },
                       { to: '/cultures', label: t('Cerita & Tradisi', 'Stories & Traditions') },
+                      { to: '/cultures?category=p62-cat-tempat-warisan', label: t('Tempat Warisan & Lanskap', 'Heritage Places') },
                       { to: '/history', label: t('Linimasa Kuratorial', 'Curatorial Timeline') },
                     ].map((quick) => (
                       <button

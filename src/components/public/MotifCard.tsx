@@ -4,6 +4,7 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { WeavingMotif } from '../../types/schema';
 import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../common/Badge';
+import { VerificationScopeBadge } from './VerificationScopeBadge';
 import { getFallbackImage, getFilePreviewUrl, resolveMediaFileId } from '../../utils/media';
 
 interface MotifCardProps {
@@ -69,6 +70,7 @@ export const MotifCard: React.FC<MotifCardProps> = ({ motif }) => {
           <p className="text-sm text-muted line-clamp-3 leading-relaxed mb-4">
             {philosophy || visualDesc || t('Belum ada deskripsi filosofi.', 'No philosophical description available.')}
           </p>
+          <VerificationScopeBadge sources={motif.sources} compact />
         </div>
 
         <div className="pt-4 border-t border-border/60 flex items-center justify-between">

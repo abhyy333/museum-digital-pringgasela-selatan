@@ -2,7 +2,7 @@
 **Project:** Museum Digital Pringgasela Selatan  
 **Database ID:** `museum_digital`  
 **Engine:** Appwrite TablesDB  
-**Tables Count:** 17  
+**Tables Count:** 19 (plus 3 visitor analytics tables)
 
 ---
 
@@ -310,3 +310,50 @@ Global village & digital museum metadata singleton.
 
 * **Indexes:**
   * `idx_settings_key`: Unique (`settingKey`)
+
+---
+
+## 18. Table: `sources`
+Bibliographic and documentary source registry for editorial attribution.
+
+| Column | Type | Size / Values | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `slug` | string | 96 | Yes | - | Unique reference identifier |
+| `title` | string | 255 | Yes | - | Publication, profile, or oral record title |
+| `authorInstitution` | string | 255 | Yes | - | Authors, publisher, or custodian institution |
+| `publicationYear` | integer | 1800–2100 | No | null | Year of publication or recording |
+| `sourceUrl` | string | 500 | No | null | Canonical source URL |
+| `sourceType` | enum | `official_profile`, `academic_journal`, `ministry_inventory`, `news_report`, `university_outreach`, `thesis`, `oral_history` | Yes | - | Classification of evidence |
+| `defaultGeoScope` | enum | `pringgasela_selatan`, `pringgasela_general`, `east_lombok_sasak`, `oral_awaiting_verification` | Yes | - | Baseline geographic attribution |
+| `researchMethod` | string | 255 | No | null | Documented research methodology |
+| `notesId` | string | 2000 | No | null | Scope / attribution note in Indonesian |
+| `notesEn` | string | 2000 | No | null | Scope / attribution note in English |
+
+* **Indexes:**
+  * `idx_sources_slug`: Unique (`slug`)
+  * `idx_sources_type`: Key (`sourceType`)
+
+---
+
+## 19. Table: `entity_sources`
+Junction table attaching source references, geographic scope, and verification status to museum entities.
+
+| Column | Type | Size / Values | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `entityType` | enum | `craft`, `motif`, `culture`, `history`, `contributor` | Yes | - | Target entity collection |
+| `entityId` | string | 36 | Yes | - | Target row `$id` |
+| `sourceId` | string | 36 | Yes | - | Foreign key to `sources.$id` |
+| `geographicScope` | enum | `pringgasela_selatan`, `pringgasela_general`, `east_lombok_sasak`, `oral_awaiting_verification` | Yes | - | Entity-specific geographic scope |
+| `verificationStatus` | enum | `verified`, `needs_verification`, `custodian_confirmation_required`, `draft_oral` | Yes | - | Editorial verification status |
+| `citationDetail` | string | 500 | No | null | Page numbers, informant attribution, or caveat |
+| `lastReviewedDate` | string | 32 | No | null | ISO review date (`YYYY-MM-DD`) |
+| `sortOrder` | integer | - | Yes | 0 | Display ordering |
+
+* **Indexes:**
+  * `idx_entity_sources_entity`: Key (`entityType`, `entityId`)
+  * `idx_entity_sources_source`: Key (`sourceId`)
+
+### Rollback Instructions (Phase 6.2 Additive Source Tables)
+1. Run `node scripts/phase6_2_migrate_and_seed.mjs --rollback` (deletes only `p62-*` seeded rows and `entity_sources` links; preserves all pre-existing data).
+2. To remove the two additive tables completely after unlinking, run `--rollback --drop-tables` or delete `entity_sources` then `sources` via Appwrite Console (`museum_digital`).
+

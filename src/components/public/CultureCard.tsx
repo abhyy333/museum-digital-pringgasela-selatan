@@ -4,6 +4,7 @@ import { ArrowRight, Moon } from 'lucide-react';
 import { Culture } from '../../types/schema';
 import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../common/Badge';
+import { VerificationScopeBadge } from './VerificationScopeBadge';
 import { getFallbackImage, getFilePreviewUrl, resolveMediaFileId } from '../../utils/media';
 
 interface CultureCardProps {
@@ -61,6 +62,7 @@ export const CultureCard: React.FC<CultureCardProps> = ({ culture }) => {
           <p className="text-sm text-muted line-clamp-3 leading-relaxed mb-4">
             {summary || t('Tradisi spiritual dan adat masyarakat Pringgasela.', 'Spiritual tradition and customs of Pringgasela.')}
           </p>
+          <VerificationScopeBadge sources={culture.sources} compact />
         </div>
 
         <div className="pt-4 border-t border-border/60 flex items-center justify-between">

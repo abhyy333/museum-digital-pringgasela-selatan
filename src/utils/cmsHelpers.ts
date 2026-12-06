@@ -4,6 +4,7 @@ import { APPWRITE_CONFIG } from '../appwrite/config';
 import { GalleryDraftItem } from '../components/admin/EntityMediaManager';
 import { MediaAsset } from '../types/schema';
 import { buildCreatorRowPermissions } from './audit';
+import { deleteEntitySourceLinks } from './sourceHelpers';
 
 export type MediaEntityKind = 'motif' | 'craft' | 'culture';
 
@@ -148,6 +149,7 @@ export async function cascadeDeleteEntityChildren(
     for (const row of trans.rows) {
       await tablesDB.deleteRow(APPWRITE_CONFIG.databaseId, 'history_translations', row.$id);
     }
+    await deleteEntitySourceLinks('history', entityId);
     return;
   }
 
@@ -169,6 +171,7 @@ export async function cascadeDeleteEntityChildren(
   for (const row of mediaRes.rows) {
     await tablesDB.deleteRow(APPWRITE_CONFIG.databaseId, cfg.tableId, row.$id);
   }
+  await deleteEntitySourceLinks(kind, entityId);
 }
 
 export function saveDraftToSession(key: string, payload: Record<string, unknown>): void {

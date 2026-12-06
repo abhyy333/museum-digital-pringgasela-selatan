@@ -4,10 +4,12 @@ import { ID, Query } from 'appwrite';
 import { tablesDB } from '../../appwrite/client';
 import { APPWRITE_CONFIG } from '../../appwrite/config';
 import { useAuth } from '../../context/AuthContext';
-import { VillageHistory, HistoryTranslation } from '../../types/schema';
+import { EntitySourceLink, PublicationStatus, VillageHistory, HistoryTranslation } from '../../types/schema';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { Badge } from '../../components/common/Badge';
+import { EntitySourceManager } from '../../components/admin/EntitySourceManager';
+import { AdminSourceStatusBadge } from '../../components/admin/AdminSourceStatusBadge';
 import { buildCreatorRowPermissions, formatAppwriteError, recordAuditLog } from '../../utils/audit';
 import {
   cascadeDeleteEntityChildren,
@@ -16,13 +18,19 @@ import {
   saveDraftToSession,
   slugifyInput,
 } from '../../utils/cmsHelpers';
+import {
+  EditableEntitySourceItem,
+  loadBatchSourceSummary,
+  loadEntitySourceLinks,
+  syncEntitySources,
+} from '../../utils/sourceHelpers';
 
 interface HistoryDraftState {
   slug: string;
   startYear: number | '';
   endYear: number | '';
   sortOrder: number;
-  status: 'draft' | 'published';
+  status: PublicationStatus;
   eraTitle: string;
   narrative: string;
   keyFigures: string;
@@ -36,6 +44,8 @@ interface HistoryDraftState {
 export const AdminHistoryPage: React.FC = () => {
   const { user, canPublish, canDelete, refreshAuth } = useAuth();
   const [eras, setEras] = useState<VillageHistory[]>([]);
+  const [sourceSummary, setSourceSummary] = useState<Record<string, EntitySourceLink[]>>({});
+  const [statusFilter, setStatusFilter] = useState<'all' | PublicationStatus>('all');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -48,7 +58,8 @@ export const AdminHistoryPage: React.FC = () => {
   const [startYear, setStartYear] = useState<number | ''>('');
   const [endYear, setEndYear] = useState<number | ''>('');
   const [sortOrder, setSortOrder] = useState<number>(1);
-  const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [status, setStatus] = useState<PublicationStatus>('draft');
+  const [sourceLinks, setSourceLinks] = useState<EditableEntitySourceItem[]>([]);
 
   // ID Translation
   const [eraTitle, setEraTitle] = useState('');
@@ -89,6 +100,11 @@ export const AdminHistoryPage: React.FC = () => {
         })
       );
 
+      const sourceMap = await loadBatchSourceSummary(
+        'history',
+        withTrans.map((era) => era.$id)
+      );
+      setSourceSummary(sourceMap);
       setEras(withTrans);
     } catch (err: any) {
       setAlertMsg({ type: 'error', text: formatAppwriteError(err, refreshAuth) });
@@ -171,13 +187,14 @@ export const AdminHistoryPage: React.FC = () => {
     setNarrativeEn('');
     setKeyFiguresEn('');
     setLegacyTodayEn('');
+    setSourceLinks([]);
 
     setPendingDraft(loadDraftFromSession<HistoryDraftState>('history_new'));
     setAlertMsg(null);
     setModalOpen(true);
   };
 
-  const openEditModal = (era: VillageHistory) => {
+  const openEditModal = async (era: VillageHistory) => {
     setSelectedEra(era);
     setSlug(era.slug);
     setStartYear(era.startYear ?? '');
@@ -197,10 +214,26 @@ export const AdminHistoryPage: React.FC = () => {
     setNarrativeEn(enTrans?.narrative || '');
     setKeyFiguresEn(enTrans?.keyFigures || '');
     setLegacyTodayEn(enTrans?.legacyToday || '');
+    setSourceLinks([]);
 
     setPendingDraft(loadDraftFromSession<HistoryDraftState>(`history_${era.$id}`));
     setAlertMsg(null);
     setModalOpen(true);
+
+    try {
+      const existingSources = await loadEntitySourceLinks('history', era.$id);
+      setSourceLinks(
+        existingSources.map((s) => ({
+          sourceId: s.sourceId,
+          geographicScope: s.geographicScope,
+          verificationStatus: s.verificationStatus,
+          citationDetail: s.citationDetail || '',
+          lastReviewedDate: s.lastReviewedDate || new Date().toISOString().slice(0, 10),
+        }))
+      );
+    } catch {
+      setSourceLinks([]);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -222,10 +255,25 @@ export const AdminHistoryPage: React.FC = () => {
       return;
     }
 
-    if (!canPublish && status === 'published') {
+    if (!canPublish && (status === 'published' || status === 'archived')) {
       setAlertMsg({
         type: 'error',
-        text: 'Akun KKN hanya dapat menyimpan status Draft pada linimasa sejarah. Publikasi disetujui Admin Desa.',
+        text: 'Akun KKN hanya dapat menyimpan status Draft atau In Review pada linimasa sejarah. Publikasi disetujui Admin Desa.',
+      });
+      return;
+    }
+
+    if (
+      status === 'published' &&
+      sourceLinks.some(
+        (s) =>
+          s.verificationStatus === 'custodian_confirmation_required' ||
+          s.verificationStatus === 'draft_oral'
+      )
+    ) {
+      setAlertMsg({
+        type: 'error',
+        text: 'Catatan sejarah dengan sumber tutur lisan atau menunggu konfirmasi tokoh adat tidak dapat diterbitkan. Simpan sebagai draft atau in_review.',
       });
       return;
     }
@@ -325,6 +373,8 @@ export const AdminHistoryPage: React.FC = () => {
         }
       }
 
+      await syncEntitySources('history', historyId!, sourceLinks);
+
       await recordAuditLog({
         actorUserId: userId,
         action: status === 'published' ? 'publish' : selectedEra ? 'update' : 'create',
@@ -383,7 +433,13 @@ export const AdminHistoryPage: React.FC = () => {
   };
 
   const isStatusLockedForKKN =
-    !canPublish && Boolean(selectedEra) && selectedEra?.status === 'published';
+    !canPublish &&
+    Boolean(selectedEra) &&
+    (selectedEra?.status === 'published' || selectedEra?.status === 'archived');
+
+  const filteredEras = eras.filter((era) =>
+    statusFilter === 'all' ? true : era.status === statusFilter
+  );
 
   return (
     <div className="space-y-6">
@@ -428,66 +484,102 @@ export const AdminHistoryPage: React.FC = () => {
       {loading ? (
         <LoadingSpinner message="Mengambil data sejarah..." />
       ) : (
-        <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-sand-50 border-b border-border text-muted font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="px-6 py-3.5">Urutan</th>
-                  <th className="px-6 py-3.5">Rentang Tahun</th>
-                  <th className="px-6 py-3.5">Judul Babak Sejarah (ID / EN)</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {eras.map((era) => {
-                  const idTrans = era.translations?.find((t) => t.locale === 'id') || era.translations?.[0];
-                  const enTrans = era.translations?.find((t) => t.locale === 'en');
-                  return (
-                    <tr key={era.$id} className="hover:bg-sand-50/60 transition-colors">
-                      <td className="px-6 py-4 font-mono font-bold text-primary">#{era.sortOrder}</td>
-                      <td className="px-6 py-4 font-mono font-semibold text-text">
-                        {era.startYear ? `${era.startYear} – ${era.endYear || 'Kini'}` : '-'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="font-serif font-bold text-text text-sm">
-                          {idTrans?.eraTitle || era.slug}
-                        </div>
-                        {enTrans?.eraTitle ? (
-                          <div className="text-[11px] text-muted">{enTrans.eraTitle}</div>
-                        ) : (
-                          <div className="text-[10px] text-amber-700">Belum ada terjemahan EN</div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <Badge variant={era.status === 'published' ? 'success' : 'neutral'} size="sm">
-                          {era.status}
-                        </Badge>
-                      </td>
-                      <td className="px-6 py-4 text-right space-x-2">
-                        <button
-                          onClick={() => openEditModal(era)}
-                          className="p-1.5 rounded-lg text-primary hover:bg-primary/10"
-                          title="Edit Babak"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        {(canDelete || canPublish) && (
-                          <button
-                            onClick={() => handleDelete(era)}
-                            className="p-1.5 rounded-lg text-rose-700 hover:bg-rose-50"
-                            title={canDelete ? 'Hapus Permanen' : 'Kembalikan ke Draft'}
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <select
+              aria-label="Filter status publikasi sejarah"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | PublicationStatus)}
+              className="px-3 py-2 rounded-lg border border-border bg-surface text-xs font-medium"
+            >
+              <option value="all">Semua Status ({eras.length})</option>
+              <option value="draft">Draft</option>
+              <option value="in_review">In Review</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+          <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-sand-50 border-b border-border text-muted font-semibold uppercase tracking-wider">
+                  <tr>
+                    <th className="px-6 py-3.5">Urutan</th>
+                    <th className="px-6 py-3.5">Rentang Tahun</th>
+                    <th className="px-6 py-3.5">Judul Babak Sejarah (ID / EN)</th>
+                    <th className="px-6 py-3.5">Sumber & Cakupan</th>
+                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {filteredEras.map((era) => {
+                    const idTrans = era.translations?.find((t) => t.locale === 'id') || era.translations?.[0];
+                    const enTrans = era.translations?.find((t) => t.locale === 'en');
+                    return (
+                      <tr key={era.$id} className="hover:bg-sand-50/60 transition-colors">
+                        <td className="px-6 py-4 font-mono font-bold text-primary">#{era.sortOrder}</td>
+                        <td className="px-6 py-4 font-mono font-semibold text-text">
+                          {era.startYear ? `${era.startYear} - ${era.endYear || 'Kini'}` : '-'}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="font-serif font-bold text-text text-sm">
+                            {idTrans?.eraTitle || era.slug}
+                          </div>
+                          {enTrans?.eraTitle ? (
+                            <div className="text-[11px] text-muted">{enTrans.eraTitle}</div>
+                          ) : (
+                            <div className="text-[10px] text-amber-700">Belum ada terjemahan EN</div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <AdminSourceStatusBadge links={sourceSummary[era.$id]} />
+                        </td>
+                        <td className="px-6 py-4">
+                          <Badge
+                            variant={
+                              era.status === 'published'
+                                ? 'success'
+                                : era.status === 'in_review'
+                                ? 'warning'
+                                : 'neutral'
+                            }
+                            size="sm"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {era.status}
+                          </Badge>
+                        </td>
+                        <td className="px-6 py-4 text-right space-x-2">
+                          <button
+                            onClick={() => openEditModal(era)}
+                            className="p-1.5 rounded-lg text-primary hover:bg-primary/10"
+                            title="Edit Babak"
+                          >
+                            <Edit2 className="w-4 h-4" />
                           </button>
-                        )}
+                          {(canDelete || canPublish) && (
+                            <button
+                              onClick={() => handleDelete(era)}
+                              className="p-1.5 rounded-lg text-rose-700 hover:bg-rose-50"
+                              title={canDelete ? 'Hapus Permanen' : 'Kembalikan ke Draft'}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredEras.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-8 text-center text-muted">
+                        Belum ada catatan sejarah pada filter status ini.
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -560,13 +652,17 @@ export const AdminHistoryPage: React.FC = () => {
               <label className="block font-semibold text-text mb-1">Status Publikasi</label>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value as 'draft' | 'published')}
+                onChange={(e) => setStatus(e.target.value as PublicationStatus)}
                 disabled={isStatusLockedForKKN}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-sand-50 focus:bg-surface focus:outline-hidden"
               >
                 <option value="draft">Draft (Perlu Verifikasi)</option>
+                <option value="in_review">In Review (Menunggu Kurator)</option>
                 <option value="published" disabled={!canPublish}>
                   Published {!canPublish ? '(Admin Desa)' : ''}
+                </option>
+                <option value="archived" disabled={!canPublish}>
+                  Archived {!canPublish ? '(Admin Desa)' : ''}
                 </option>
               </select>
             </div>
@@ -699,6 +795,8 @@ export const AdminHistoryPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <EntitySourceManager items={sourceLinks} onChange={setSourceLinks} />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button

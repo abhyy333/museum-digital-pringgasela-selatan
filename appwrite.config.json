@@ -1921,6 +1921,279 @@
                     ]
                 }
             ]
+        },
+        {
+            "$id": "sources",
+            "$permissions": [
+                "read(\"team:museum-admins\")",
+                "create(\"team:museum-admins\")",
+                "update(\"team:museum-admins/desa\")",
+                "update(\"team:museum-admins/owner\")",
+                "delete(\"team:museum-admins/owner\")"
+            ],
+            "databaseId": "museum_digital",
+            "name": "Sources & References",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "slug",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 96,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "title",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "authorInstitution",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "publicationYear",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "min": 1800,
+                    "max": 2100
+                },
+                {
+                    "key": "sourceUrl",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 500,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "sourceType",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "official_profile",
+                        "academic_journal",
+                        "ministry_inventory",
+                        "news_report",
+                        "university_outreach",
+                        "thesis",
+                        "oral_history"
+                    ]
+                },
+                {
+                    "key": "defaultGeoScope",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "pringgasela_selatan",
+                        "pringgasela_general",
+                        "east_lombok_sasak",
+                        "oral_awaiting_verification"
+                    ]
+                },
+                {
+                    "key": "researchMethod",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "notesId",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 2000,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "notesEn",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 2000,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "idx_sources_slug",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "slug"
+                    ],
+                    "orders": [
+                        "ASC"
+                    ]
+                },
+                {
+                    "key": "idx_sources_type",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "sourceType"
+                    ],
+                    "orders": [
+                        "ASC"
+                    ]
+                }
+            ]
+        },
+        {
+            "$id": "entity_sources",
+            "$permissions": [
+                "read(\"team:museum-admins\")",
+                "create(\"team:museum-admins\")",
+                "update(\"team:museum-admins/desa\")",
+                "update(\"team:museum-admins/owner\")",
+                "delete(\"team:museum-admins/owner\")"
+            ],
+            "databaseId": "museum_digital",
+            "name": "Entity Sources",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "entityType",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "craft",
+                        "motif",
+                        "culture",
+                        "history",
+                        "contributor"
+                    ]
+                },
+                {
+                    "key": "entityId",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "sourceId",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "geographicScope",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "pringgasela_selatan",
+                        "pringgasela_general",
+                        "east_lombok_sasak",
+                        "oral_awaiting_verification"
+                    ]
+                },
+                {
+                    "key": "verificationStatus",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "verified",
+                        "needs_verification",
+                        "custodian_confirmation_required",
+                        "draft_oral"
+                    ]
+                },
+                {
+                    "key": "citationDetail",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 500,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "lastReviewedDate",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "sortOrder",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "idx_entity_sources_entity",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "entityType",
+                        "entityId"
+                    ],
+                    "orders": [
+                        "ASC",
+                        "ASC"
+                    ]
+                },
+                {
+                    "key": "idx_entity_sources_source",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "sourceId"
+                    ],
+                    "orders": [
+                        "ASC"
+                    ]
+                }
+            ]
         }
     ],
     "buckets": [

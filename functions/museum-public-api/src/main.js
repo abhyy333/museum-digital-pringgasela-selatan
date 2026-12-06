@@ -104,6 +104,7 @@ const WHITELISTS = {
   contributor: ['$id', 'slug', 'name', 'type', 'dusun', 'experienceYears', 'photoFileId', 'bioId', 'bioEn'],
   media_asset: ['$id', 'fileId', 'bucketId', 'mediaType', 'mimeType', 'fileSizeBytes', 'width', 'height', 'durationSeconds', 'altTextId', 'altTextEn', 'captionId', 'captionEn', 'photographer'],
   setting: ['settingKey', 'settingValue', 'description'],
+  source: ['$id', 'slug', 'title', 'authorInstitution', 'publicationYear', 'sourceUrl', 'sourceType', 'defaultGeoScope', 'researchMethod', 'notesId', 'notesEn'],
 };
 
 function filterObject(obj, allowedKeys) {
@@ -172,6 +173,56 @@ async function resolvePublicMedia(tablesDB, storage, junctionRows, extraMapper) 
     }
   }
   return resolved;
+}
+
+/**
+ * Resolves verified or documented bibliography/source links for a public entity.
+ * Gracefully returns [] if the `sources` or `entity_sources` tables have not been migrated yet.
+ */
+async function resolvePublicSources(tablesDB, entityType, entityId, sourceCache) {
+  try {
+    const linksRes = await tablesDB.listRows(DB_ID, 'entity_sources', [
+      Query.equal('entityType', entityType),
+      Query.equal('entityId', entityId),
+      Query.orderAsc('sortOrder'),
+      Query.limit(20),
+    ]);
+    const resolved = [];
+    for (const link of linksRes.rows || []) {
+      try {
+        let src = sourceCache.get(link.sourceId);
+        if (!src) {
+          const rawSrc = await tablesDB.getRow(DB_ID, 'sources', link.sourceId);
+          src = filterObject(rawSrc, WHITELISTS.source);
+          sourceCache.set(link.sourceId, src);
+        }
+        if (!src || !src.$id) continue;
+        resolved.push({
+          linkId: link.$id,
+          sourceId: link.sourceId,
+          slug: src.slug,
+          title: src.title,
+          authorInstitution: src.authorInstitution,
+          publicationYear: src.publicationYear ?? null,
+          sourceUrl: src.sourceUrl ?? null,
+          sourceType: src.sourceType,
+          geographicScope: link.geographicScope || src.defaultGeoScope,
+          verificationStatus: link.verificationStatus,
+          researchMethod: src.researchMethod ?? null,
+          citationDetail: link.citationDetail ?? null,
+          lastReviewedDate: link.lastReviewedDate ?? null,
+          notesId: src.notesId ?? null,
+          notesEn: src.notesEn ?? null,
+          sortOrder: link.sortOrder ?? 0,
+        });
+      } catch {
+        // Ignore broken source links without failing public payload
+      }
+    }
+    return resolved;
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -254,6 +305,7 @@ export default async ({ req, res, log, error }) => {
 
   const tablesDB = new TablesDB(client);
   const storage = new Storage(client);
+  const sourceCache = new Map();
 
   try {
     // ------------------------------------------------------------------------
@@ -276,6 +328,7 @@ export default async ({ req, res, log, error }) => {
           '/history',
           '/categories',
           '/contributors',
+          '/sources',
           '/settings',
           '/analytics/track',
         ],
@@ -499,6 +552,7 @@ export default async ({ req, res, log, error }) => {
           Query.orderAsc('sortOrder'),
         ]);
         craft.media = await resolvePublicMedia(tablesDB, storage, mediaRelRes.rows, (r) => ({ role: r.role }));
+        craft.sources = await resolvePublicSources(tablesDB, 'craft', craft.$id, sourceCache);
 
         return res.json({ craft }, 200, CORS_HEADERS);
       } else {
@@ -520,12 +574,14 @@ export default async ({ req, res, log, error }) => {
 
         for (const row of listRes.rows || []) {
           const item = filterObject(row, WHITELISTS.craft);
-          const [trans, mediaRel] = await Promise.all([
+          const [trans, mediaRel, sources] = await Promise.all([
             tablesDB.listRows(DB_ID, 'craft_translations', [Query.equal('craftId', item.$id)]),
             tablesDB.listRows(DB_ID, 'craft_media', [Query.equal('craftId', item.$id), Query.orderAsc('sortOrder'), Query.limit(20)]),
+            resolvePublicSources(tablesDB, 'craft', item.$id, sourceCache),
           ]);
           item.translations = (trans.rows || []).map((t) => filterObject(t, WHITELISTS.craft_translation));
           item.media = await resolvePublicMedia(tablesDB, storage, mediaRel.rows, (r) => ({ role: r.role }));
+          item.sources = sources;
           crafts.push(item);
         }
 
@@ -574,6 +630,7 @@ export default async ({ req, res, log, error }) => {
           Query.orderAsc('sortOrder'),
         ]);
         motif.media = await resolvePublicMedia(tablesDB, storage, mediaRel.rows, (r) => ({ isPatternDiagram: r.isPatternDiagram }));
+        motif.sources = await resolvePublicSources(tablesDB, 'motif', motif.$id, sourceCache);
 
         return res.json({ motif }, 200, CORS_HEADERS);
       } else {
@@ -594,12 +651,14 @@ export default async ({ req, res, log, error }) => {
 
         for (const row of listRes.rows || []) {
           const item = filterObject(row, WHITELISTS.motif);
-          const [trans, mediaRel] = await Promise.all([
+          const [trans, mediaRel, sources] = await Promise.all([
             tablesDB.listRows(DB_ID, 'motif_translations', [Query.equal('motifId', item.$id)]),
             tablesDB.listRows(DB_ID, 'motif_media', [Query.equal('motifId', item.$id), Query.orderAsc('sortOrder'), Query.limit(20)]),
+            resolvePublicSources(tablesDB, 'motif', item.$id, sourceCache),
           ]);
           item.translations = (trans.rows || []).map((t) => filterObject(t, WHITELISTS.motif_translation));
           item.media = await resolvePublicMedia(tablesDB, storage, mediaRel.rows, (r) => ({ isPatternDiagram: r.isPatternDiagram }));
+          item.sources = sources;
           motifs.push(item);
         }
 
@@ -648,6 +707,7 @@ export default async ({ req, res, log, error }) => {
           Query.orderAsc('sortOrder'),
         ]);
         culture.media = await resolvePublicMedia(tablesDB, storage, mediaRel.rows, (r) => ({ isAudioChant: r.isAudioChant }));
+        culture.sources = await resolvePublicSources(tablesDB, 'culture', culture.$id, sourceCache);
 
         return res.json({ culture }, 200, CORS_HEADERS);
       } else {
@@ -661,17 +721,21 @@ export default async ({ req, res, log, error }) => {
           Query.orderDesc('$createdAt'),
         ];
 
+        if (query.category) queries.push(Query.equal('categoryId', query.category));
+
         const listRes = await tablesDB.listRows(DB_ID, 'cultures', queries);
         const cultures = [];
 
         for (const row of listRes.rows || []) {
           const item = filterObject(row, WHITELISTS.culture);
-          const [trans, mediaRel] = await Promise.all([
+          const [trans, mediaRel, sources] = await Promise.all([
             tablesDB.listRows(DB_ID, 'culture_translations', [Query.equal('cultureId', item.$id)]),
             tablesDB.listRows(DB_ID, 'culture_media', [Query.equal('cultureId', item.$id), Query.orderAsc('sortOrder'), Query.limit(20)]),
+            resolvePublicSources(tablesDB, 'culture', item.$id, sourceCache),
           ]);
           item.translations = (trans.rows || []).map((t) => filterObject(t, WHITELISTS.culture_translation));
           item.media = await resolvePublicMedia(tablesDB, storage, mediaRel.rows, (r) => ({ isAudioChant: r.isAudioChant }));
+          item.sources = sources;
           cultures.push(item);
         }
 
@@ -697,10 +761,12 @@ export default async ({ req, res, log, error }) => {
       const eras = [];
       for (const row of listRes.rows || []) {
         const item = filterObject(row, WHITELISTS.history);
-        const trans = await tablesDB.listRows(DB_ID, 'history_translations', [
-          Query.equal('historyId', item.$id),
+        const [trans, sources] = await Promise.all([
+          tablesDB.listRows(DB_ID, 'history_translations', [Query.equal('historyId', item.$id)]),
+          resolvePublicSources(tablesDB, 'history', item.$id, sourceCache),
         ]);
         item.translations = (trans.rows || []).map((t) => filterObject(t, WHITELISTS.history_translation));
+        item.sources = sources;
         eras.push(item);
       }
 
@@ -737,13 +803,42 @@ export default async ({ req, res, log, error }) => {
       }
       const listRes = await tablesDB.listRows(DB_ID, 'contributors', queries);
       const items = await Promise.all(
-        (listRes.rows || []).map((r) => sanitizeContributor(tablesDB, storage, r))
+        (listRes.rows || []).map(async (r) => {
+          const clean = await sanitizeContributor(tablesDB, storage, r);
+          if (clean) {
+            clean.sources = await resolvePublicSources(tablesDB, 'contributor', clean.$id, sourceCache);
+          }
+          return clean;
+        })
       );
 
       return res.json({
         total: listRes.total,
         contributors: items,
       }, 200, CORS_HEADERS);
+    }
+
+    // ------------------------------------------------------------------------
+    // 6B. SOURCES & REFERENCES
+    // ------------------------------------------------------------------------
+    if (root === 'sources') {
+      try {
+        const queries = [Query.orderDesc('publicationYear'), Query.limit(50)];
+        if (query.sourceType) {
+          queries.push(Query.equal('sourceType', query.sourceType));
+        }
+        const listRes = await tablesDB.listRows(DB_ID, 'sources', queries);
+        const items = (listRes.rows || []).map((r) => filterObject(r, WHITELISTS.source));
+        return res.json({
+          total: listRes.total,
+          sources: items,
+        }, 200, CORS_HEADERS);
+      } catch {
+        return res.json({
+          total: 0,
+          sources: [],
+        }, 200, CORS_HEADERS);
+      }
     }
 
     // ------------------------------------------------------------------------
@@ -778,7 +873,7 @@ export default async ({ req, res, log, error }) => {
 
     return res.json({
       error: `Endpoint '/${cleanPath}' not found on Museum Public API`,
-      availableEndpoints: ['/crafts', '/motifs', '/cultures', '/history', '/categories', '/contributors', '/settings'],
+      availableEndpoints: ['/crafts', '/motifs', '/cultures', '/history', '/categories', '/contributors', '/sources', '/settings'],
     }, 404, CORS_HEADERS);
 
   } catch (err) {

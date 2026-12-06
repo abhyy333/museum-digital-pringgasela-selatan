@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { Craft } from '../../types/schema';
 import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../common/Badge';
+import { VerificationScopeBadge } from './VerificationScopeBadge';
 import { getFallbackImage, getFilePreviewUrl, resolveMediaFileId } from '../../utils/media';
 
 interface CraftCardProps {
@@ -61,6 +62,7 @@ export const CraftCard: React.FC<CraftCardProps> = ({ craft }) => {
           <p className="text-sm text-muted line-clamp-3 leading-relaxed mb-4">
             {summary || t('Karya tekstil luhur warisan leluhur Sasak.', 'Heritage textile craft of the Sasak ancestors.')}
           </p>
+          <VerificationScopeBadge sources={craft.sources} compact />
         </div>
 
         <div className="pt-4 border-t border-border/60 flex items-center justify-between">

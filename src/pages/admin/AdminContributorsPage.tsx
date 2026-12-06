@@ -4,20 +4,30 @@ import { ID, Query } from 'appwrite';
 import { tablesDB } from '../../appwrite/client';
 import { APPWRITE_CONFIG } from '../../appwrite/config';
 import { useAuth } from '../../context/AuthContext';
-import { Contributor, ContributorType } from '../../types/schema';
+import { Contributor, ContributorType, EntitySourceLink } from '../../types/schema';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { MediaUploader } from '../../components/admin/MediaUploader';
+import { EntitySourceManager } from '../../components/admin/EntitySourceManager';
+import { AdminSourceStatusBadge } from '../../components/admin/AdminSourceStatusBadge';
 import { AuthorizedMediaPreview } from '../../components/common/AuthorizedMediaPreview';
 import { getFallbackImage } from '../../utils/media';
 import { buildCreatorRowPermissions, formatAppwriteError, recordAuditLog } from '../../utils/audit';
 import { fetchBucketFileAccessMap, setMediaFilePublicAccess, StorageAccessInfo } from '../../utils/mediaAccess';
 import { slugifyInput } from '../../utils/cmsHelpers';
+import {
+  EditableEntitySourceItem,
+  deleteEntitySourceLinks,
+  loadBatchSourceSummary,
+  loadEntitySourceLinks,
+  syncEntitySources,
+} from '../../utils/sourceHelpers';
 
 export const AdminContributorsPage: React.FC = () => {
   const { user, canPublish, canDelete, refreshAuth } = useAuth();
   const [contributors, setContributors] = useState<Contributor[]>([]);
+  const [sourceSummary, setSourceSummary] = useState<Record<string, EntitySourceLink[]>>({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -37,6 +47,7 @@ export const AdminContributorsPage: React.FC = () => {
   const [photoFileId, setPhotoFileId] = useState('');
   const [bioId, setBioId] = useState('');
   const [bioEn, setBioEn] = useState('');
+  const [sourceLinks, setSourceLinks] = useState<EditableEntitySourceItem[]>([]);
 
   const fetchContributors = async () => {
     try {
@@ -48,7 +59,13 @@ export const AdminContributorsPage: React.FC = () => {
         ]),
         fetchBucketFileAccessMap(),
       ]);
-      setContributors(res.rows as unknown as Contributor[]);
+      const list = res.rows as unknown as Contributor[];
+      const srcMap = await loadBatchSourceSummary(
+        'contributor',
+        list.map((c) => c.$id)
+      );
+      setSourceSummary(srcMap);
+      setContributors(list);
       setAccessMap(bucketAccess.byId);
     } catch (err: any) {
       setAlertMsg({ type: 'error', text: formatAppwriteError(err, refreshAuth) });
@@ -71,12 +88,13 @@ export const AdminContributorsPage: React.FC = () => {
     setPhotoFileId('');
     setBioId('');
     setBioEn('');
+    setSourceLinks([]);
     setShowPhotoUpload(false);
     setAlertMsg(null);
     setModalOpen(true);
   };
 
-  const openEditModal = (c: Contributor) => {
+  const openEditModal = async (c: Contributor) => {
     setEditingContrib(c);
     setSlug(c.slug);
     setName(c.name);
@@ -86,9 +104,25 @@ export const AdminContributorsPage: React.FC = () => {
     setPhotoFileId(c.photoFileId || '');
     setBioId(c.bioId || '');
     setBioEn(c.bioEn || '');
+    setSourceLinks([]);
     setShowPhotoUpload(false);
     setAlertMsg(null);
     setModalOpen(true);
+
+    try {
+      const existingSources = await loadEntitySourceLinks('contributor', c.$id);
+      setSourceLinks(
+        existingSources.map((s) => ({
+          sourceId: s.sourceId,
+          geographicScope: s.geographicScope,
+          verificationStatus: s.verificationStatus,
+          citationDetail: s.citationDetail || '',
+          lastReviewedDate: s.lastReviewedDate || new Date().toISOString().slice(0, 10),
+        }))
+      );
+    } catch {
+      setSourceLinks([]);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -127,6 +161,7 @@ export const AdminContributorsPage: React.FC = () => {
           editingContrib.$id,
           payload
         );
+        await syncEntitySources('contributor', editingContrib.$id, sourceLinks);
         await recordAuditLog({
           actorUserId: userId,
           action: 'update',
@@ -143,6 +178,7 @@ export const AdminContributorsPage: React.FC = () => {
           payload,
           buildCreatorRowPermissions(userId)
         );
+        await syncEntitySources('contributor', newId, sourceLinks);
         await recordAuditLog({
           actorUserId: userId,
           action: 'create',
@@ -173,6 +209,7 @@ export const AdminContributorsPage: React.FC = () => {
     }
     if (confirm(`Yakin menghapus data '${c.name}'?`)) {
       try {
+        await deleteEntitySourceLinks('contributor', c.$id);
         await tablesDB.deleteRow(APPWRITE_CONFIG.databaseId, 'contributors', c.$id);
         await recordAuditLog({
           actorUserId: user.$id,
@@ -260,7 +297,7 @@ export const AdminContributorsPage: React.FC = () => {
                   <th className="px-6 py-3.5">Tokoh</th>
                   <th className="px-6 py-3.5">Peran / Bidang</th>
                   <th className="px-6 py-3.5">Dusun</th>
-                  <th className="px-6 py-3.5">Pengalaman</th>
+                  <th className="px-6 py-3.5">Sumber</th>
                   <th className="px-6 py-3.5 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -310,8 +347,8 @@ export const AdminContributorsPage: React.FC = () => {
                           {c.dusun || '-'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-mono">
-                        {c.experienceYears ? `${c.experienceYears} Tahun` : '-'}
+                      <td className="px-6 py-4">
+                        <AdminSourceStatusBadge links={sourceSummary[c.$id]} />
                       </td>
                       <td className="px-6 py-4 text-right space-x-2">
                         {canEditRow && (
@@ -586,6 +623,8 @@ export const AdminContributorsPage: React.FC = () => {
               className="w-full px-3 py-2 rounded-lg border border-border bg-surface leading-relaxed"
             />
           </div>
+
+          <EntitySourceManager items={sourceLinks} onChange={setSourceLinks} />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
