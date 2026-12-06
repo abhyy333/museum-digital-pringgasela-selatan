@@ -9,17 +9,20 @@
  *   --seed-only     Upsert Phase 6.2 `p62-*` records idempotently without modifying existing non-`p62-` records
  *   --rollback      Delete only `p62-*` records in reverse dependency order (existing content remains intact)
  *   --drop-tables   Used with `--rollback` to also drop `entity_sources` and `sources` tables
+ *   --use-cli       Execute via authenticated local Appwrite CLI session (no APPWRITE_API_KEY required)
  *
  * Environment variables for live execution:
  *   APPWRITE_ENDPOINT   (default: https://sgp.cloud.appwrite.io/v1)
  *   APPWRITE_PROJECT_ID (default: 6affdaa0003c416ecdb0)
  *   APPWRITE_DATABASE_ID (default: museum_digital)
- *   APPWRITE_API_KEY    (required unless --dry-run)
- *   MUSEUM_SEED_ACTOR_ID (default: p62-research-curators)
+ *   APPWRITE_API_KEY    (required unless --dry-run or --use-cli)
+ *   APPWRITE_CLI_BIN    (optional path to appwrite CLI executable)
+ *   MUSEUM_SEED_ACTOR_ID (default: adminkkn-peneliti)
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -45,12 +48,13 @@ const MIGRATE_ONLY = args.has('--migrate-only');
 const SEED_ONLY = args.has('--seed-only');
 const ROLLBACK = args.has('--rollback');
 const DROP_TABLES = args.has('--drop-tables');
+const API_KEY = process.env.APPWRITE_API_KEY || '';
+const USE_CLI = args.has('--use-cli') || (!DRY_RUN && !API_KEY);
 
 const ENDPOINT = (process.env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1').replace(/\/$/, '');
 const PROJECT_ID = process.env.APPWRITE_PROJECT_ID || '6affdaa0003c416ecdb0';
 const DATABASE_ID = process.env.APPWRITE_DATABASE_ID || 'museum_digital';
-const API_KEY = process.env.APPWRITE_API_KEY || '';
-const SEED_ACTOR_ID = (process.env.MUSEUM_SEED_ACTOR_ID || 'p62-research-curators').slice(0, 36);
+const SEED_ACTOR_ID = (process.env.MUSEUM_SEED_ACTOR_ID || 'adminkkn-peneliti').slice(0, 36);
 
 function makeShortId(prefix, rawSlug) {
   const clean = rawSlug.replace(/^p62-/, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -397,7 +401,249 @@ function validateDataset(dataset, tableMap) {
   return errors;
 }
 
+let cachedCliInvoker = null;
+
+function resolveAppwriteCli() {
+  if (cachedCliInvoker) return cachedCliInvoker;
+
+  const envBin = process.env.APPWRITE_CLI_BIN;
+  if (envBin && fs.existsSync(envBin)) {
+    cachedCliInvoker = { cmd: envBin, prefix: [] };
+    return cachedCliInvoker;
+  }
+
+  const candidates = [];
+  if (process.env.LOCALAPPDATA) {
+    const npxRoot = path.join(process.env.LOCALAPPDATA, 'npm-cache', '_npx');
+    if (fs.existsSync(npxRoot)) {
+      for (const dir of fs.readdirSync(npxRoot)) {
+        candidates.push(path.join(npxRoot, dir, 'node_modules', 'appwrite-cli-win-x64', 'bin', 'appwrite.exe'));
+        candidates.push(path.join(npxRoot, dir, 'node_modules', 'appwrite-cli', 'bin', 'appwrite.exe'));
+      }
+    }
+  }
+  if (process.env.HOME) {
+    const unixNpx = path.join(process.env.HOME, '.npm', '_npx');
+    if (fs.existsSync(unixNpx)) {
+      for (const dir of fs.readdirSync(unixNpx)) {
+        candidates.push(path.join(unixNpx, dir, 'node_modules', '.bin', 'appwrite'));
+      }
+    }
+  }
+
+  for (const binPath of candidates) {
+    if (fs.existsSync(binPath)) {
+      cachedCliInvoker = { cmd: binPath, prefix: [] };
+      return cachedCliInvoker;
+    }
+  }
+
+  cachedCliInvoker = { cmd: process.platform === 'win32' ? 'npx.cmd' : 'npx', prefix: ['--yes', 'appwrite-cli'] };
+  return cachedCliInvoker;
+}
+
+function parseCliJsonOutput(rawText) {
+  const trimmed = (rawText || '').trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const firstBrace = trimmed.search(/[{[]/);
+    if (firstBrace >= 0) {
+      return JSON.parse(trimmed.slice(firstBrace));
+    }
+    return { raw: trimmed };
+  }
+}
+
+function execAppwriteCli(cliArgs) {
+  const invoker = resolveAppwriteCli();
+  const fullArgs = [
+    ...invoker.prefix,
+    ...cliArgs,
+    '--config-file',
+    path.join(ROOT_DIR, 'appwrite.config.json'),
+    '--json',
+    '--force',
+  ];
+  try {
+    const stdout = execFileSync(invoker.cmd, fullArgs, {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+      shell: false,
+      maxBuffer: 10 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    return parseCliJsonOutput(stdout);
+  } catch (err) {
+    const stderr = (err.stderr || '').toString();
+    const stdout = (err.stdout || '').toString();
+    const combined = `${stderr}\n${stdout}\n${err.message || ''}`.trim();
+    const wrapped = new Error(`Appwrite CLI ${cliArgs.slice(0, 2).join(' ')} failed: ${combined}`);
+    if (/could not be found|not[_\s-]?found|\b404\b/i.test(combined)) {
+      wrapped.status = 404;
+    }
+    throw wrapped;
+  }
+}
+
+function buildCliCommandFromRequest(method, apiPath, body) {
+  const base = `/tablesdb/${DATABASE_ID}/tables`;
+  if (apiPath === base && method === 'POST') {
+    const argsList = [
+      'tables-db',
+      'create-table',
+      '--database-id',
+      DATABASE_ID,
+      '--table-id',
+      body.tableId,
+      '--name',
+      body.name,
+    ];
+    if (body.enabled !== false) argsList.push('--enabled');
+    if (body.rowSecurity) argsList.push('--row-security');
+    for (const perm of body.permissions || []) {
+      argsList.push('--permissions', perm);
+    }
+    return argsList;
+  }
+
+  const tableMatch = apiPath.match(new RegExp(`^${base}/([^/]+)$`));
+  if (tableMatch) {
+    const tableId = decodeURIComponent(tableMatch[1]);
+    if (method === 'GET') {
+      return ['tables-db', 'get-table', '--database-id', DATABASE_ID, '--table-id', tableId];
+    }
+    if (method === 'DELETE') {
+      return ['tables-db', 'delete-table', '--database-id', DATABASE_ID, '--table-id', tableId];
+    }
+  }
+
+  const colListMatch = apiPath.match(new RegExp(`^${base}/([^/]+)/columns$`));
+  if (colListMatch && method === 'GET') {
+    return ['tables-db', 'list-columns', '--database-id', DATABASE_ID, '--table-id', decodeURIComponent(colListMatch[1]), '--limit', '100'];
+  }
+
+  const colCreateMatch = apiPath.match(new RegExp(`^${base}/([^/]+)/columns/([^/]+)$`));
+  if (colCreateMatch && method === 'POST') {
+    const tableId = decodeURIComponent(colCreateMatch[1]);
+    const colType = decodeURIComponent(colCreateMatch[2]);
+    const cmdMap = {
+      string: 'create-string-column',
+      enum: 'create-enum-column',
+      integer: 'create-integer-column',
+      boolean: 'create-boolean-column',
+      mediumtext: 'create-mediumtext-column',
+    };
+    const subCmd = cmdMap[colType];
+    if (!subCmd) throw new Error(`Unsupported CLI column type: ${colType}`);
+    const argsList = [
+      'tables-db',
+      subCmd,
+      '--database-id',
+      DATABASE_ID,
+      '--table-id',
+      tableId,
+      '--key',
+      body.key,
+      `--required=${Boolean(body.required)}`,
+    ];
+    if (body.array) argsList.push('--array=true');
+    if (body.default !== undefined && body.default !== null && !body.required) {
+      argsList.push('--xdefault', String(body.default));
+    }
+    if (colType === 'string') {
+      argsList.push('--size', String(body.size));
+      if (body.encrypt) argsList.push('--encrypt');
+    } else if (colType === 'enum') {
+      for (const el of body.elements || []) {
+        argsList.push('--elements', el);
+      }
+    } else if (colType === 'integer') {
+      if (body.min !== undefined && Number.isSafeInteger(body.min) && Math.abs(body.min) <= 9_000_000_000_000_000) {
+        argsList.push('--min', String(body.min));
+      }
+      if (body.max !== undefined && Number.isSafeInteger(body.max) && Math.abs(body.max) <= 9_000_000_000_000_000) {
+        argsList.push('--max', String(body.max));
+      }
+    }
+    return argsList;
+  }
+
+  const idxMatch = apiPath.match(new RegExp(`^${base}/([^/]+)/indexes$`));
+  if (idxMatch) {
+    const tableId = decodeURIComponent(idxMatch[1]);
+    if (method === 'GET') {
+      return ['tables-db', 'list-indexes', '--database-id', DATABASE_ID, '--table-id', tableId, '--limit', '100'];
+    }
+    if (method === 'POST') {
+      const argsList = [
+        'tables-db',
+        'create-index',
+        '--database-id',
+        DATABASE_ID,
+        '--table-id',
+        tableId,
+        '--key',
+        body.key,
+        '--type',
+        body.type,
+      ];
+      for (const col of body.columns || []) argsList.push('--columns', col);
+      for (const ord of body.orders || []) argsList.push('--orders', ord);
+      return argsList;
+    }
+  }
+
+  const rowsListMatch = apiPath.match(new RegExp(`^${base}/([^/]+)/rows(?:\\?(.*))?$`));
+  if (rowsListMatch && method === 'GET') {
+    const tableId = decodeURIComponent(rowsListMatch[1]);
+    const params = new URLSearchParams(rowsListMatch[2] || '');
+    const argsList = ['tables-db', 'list-rows', '--database-id', DATABASE_ID, '--table-id', tableId, '--limit', params.get('limit') || '100', '--select', '$id'];
+    if (params.get('cursorAfter')) {
+      argsList.push('--cursor-after', params.get('cursorAfter'));
+    }
+    return argsList;
+  }
+  if (rowsListMatch && method === 'POST') {
+    return [
+      'tables-db',
+      'create-row',
+      '--database-id',
+      DATABASE_ID,
+      '--table-id',
+      decodeURIComponent(rowsListMatch[1]),
+      '--row-id',
+      body.rowId,
+      '--data',
+      JSON.stringify(body.data),
+    ];
+  }
+
+  const rowMatch = apiPath.match(new RegExp(`^${base}/([^/]+)/rows/([^/]+)$`));
+  if (rowMatch) {
+    const tableId = decodeURIComponent(rowMatch[1]);
+    const rowId = decodeURIComponent(rowMatch[2]);
+    if (method === 'GET') {
+      return ['tables-db', 'get-row', '--database-id', DATABASE_ID, '--table-id', tableId, '--row-id', rowId];
+    }
+    if (method === 'PATCH') {
+      return ['tables-db', 'update-row', '--database-id', DATABASE_ID, '--table-id', tableId, '--row-id', rowId, '--data', JSON.stringify(body.data)];
+    }
+    if (method === 'DELETE') {
+      return ['tables-db', 'delete-row', '--database-id', DATABASE_ID, '--table-id', tableId, '--row-id', rowId];
+    }
+  }
+
+  throw new Error(`Unsupported CLI fallback route: ${method} ${apiPath}`);
+}
+
 async function appwriteRequest(method, apiPath, body) {
+  if (USE_CLI) {
+    const cliArgs = buildCliCommandFromRequest(method, apiPath, body);
+    return execAppwriteCli(cliArgs);
+  }
+
   const res = await fetch(`${ENDPOINT}${apiPath}`, {
     method,
     headers: {
@@ -424,6 +670,56 @@ async function appwriteRequest(method, apiPath, body) {
     throw err;
   }
   return json;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForColumnsAvailable(tableId, expectedKeys) {
+  const pendingKeys = new Set(expectedKeys);
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    const res = await appwriteRequest('GET', `/tablesdb/${DATABASE_ID}/tables/${tableId}/columns`);
+    const cols = res?.columns || res?.attributes || [];
+    const byKey = new Map(cols.map((c) => [c.key, c]));
+    let allReady = true;
+    for (const key of pendingKeys) {
+      const col = byKey.get(key);
+      if (!col || col.status !== 'available') {
+        if (col?.status === 'failed' || col?.status === 'stuck') {
+          throw new Error(`Column ${tableId}.${key} entered status ${col.status}: ${col.error || 'unknown'}`);
+        }
+        allReady = false;
+        break;
+      }
+    }
+    if (allReady) return;
+    await sleep(1200);
+  }
+  throw new Error(`Timed out waiting for columns on ${tableId} to become available`);
+}
+
+async function waitForIndexesAvailable(tableId, expectedKeys) {
+  if (expectedKeys.length === 0) return;
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    const res = await appwriteRequest('GET', `/tablesdb/${DATABASE_ID}/tables/${tableId}/indexes`);
+    const idxs = res?.indexes || [];
+    const byKey = new Map(idxs.map((i) => [i.key, i]));
+    let allReady = true;
+    for (const key of expectedKeys) {
+      const idx = byKey.get(key);
+      if (!idx || idx.status !== 'available') {
+        if (idx?.status === 'failed' || idx?.status === 'stuck') {
+          throw new Error(`Index ${tableId}.${key} entered status ${idx.status}: ${idx.error || 'unknown'}`);
+        }
+        allReady = false;
+        break;
+      }
+    }
+    if (allReady) return;
+    await sleep(1200);
+  }
+  throw new Error(`Timed out waiting for indexes on ${tableId} to become available`);
 }
 
 async function ensureTableSchema(tableDef) {
@@ -477,6 +773,11 @@ async function ensureTableSchema(tableDef) {
     console.log(`[migrate] Added column ${tableId}.${col.key} (${colTypePath})`);
   }
 
+  await waitForColumnsAvailable(
+    tableId,
+    (tableDef.columns || []).map((c) => c.key),
+  );
+
   const existingIdxRes = await appwriteRequest('GET', `/tablesdb/${DATABASE_ID}/tables/${tableId}/indexes`);
   const existingIdx = new Set((existingIdxRes.indexes || []).map((i) => i.key));
 
@@ -490,10 +791,43 @@ async function ensureTableSchema(tableDef) {
     });
     console.log(`[migrate] Added index ${tableId}.${idx.key}`);
   }
+
+  await waitForIndexesAvailable(
+    tableId,
+    (tableDef.indexes || []).map((i) => i.key),
+  );
 }
 
-async function upsertRow(tableId, row) {
+async function fetchExistingRowIds(tableId) {
+  const ids = new Set();
+  let cursorAfter = null;
+  for (;;) {
+    const qs = cursorAfter ? `limit=100&cursorAfter=${encodeURIComponent(cursorAfter)}` : 'limit=100';
+    const res = await appwriteRequest('GET', `/tablesdb/${DATABASE_ID}/tables/${tableId}/rows?${qs}`);
+    const rows = res?.rows || res?.documents || [];
+    for (const r of rows) {
+      if (r?.$id) ids.add(r.$id);
+    }
+    if (rows.length < 100) break;
+    cursorAfter = rows[rows.length - 1].$id;
+  }
+  return ids;
+}
+
+async function upsertRow(tableId, row, knownIds) {
   const { $id, ...data } = row;
+  if (knownIds) {
+    if (knownIds.has($id)) {
+      await appwriteRequest('PATCH', `/tablesdb/${DATABASE_ID}/tables/${tableId}/rows/${$id}`, { data });
+      return 'updated';
+    }
+    await appwriteRequest('POST', `/tablesdb/${DATABASE_ID}/tables/${tableId}/rows`, {
+      rowId: $id,
+      data,
+    });
+    knownIds.add($id);
+    return 'created';
+  }
   try {
     await appwriteRequest('GET', `/tablesdb/${DATABASE_ID}/tables/${tableId}/rows/${$id}`);
     await appwriteRequest('PATCH', `/tablesdb/${DATABASE_ID}/tables/${tableId}/rows/${$id}`, { data });
@@ -508,8 +842,9 @@ async function upsertRow(tableId, row) {
   }
 }
 
-async function ensureCategorySafe(cat) {
+async function ensureCategorySafe(cat, knownIds) {
   if (!cat.$id.startsWith('p62-')) {
+    if (knownIds && knownIds.has(cat.$id)) return 'preserved_existing';
     try {
       await appwriteRequest('GET', `/tablesdb/${DATABASE_ID}/tables/categories/rows/${cat.$id}`);
       return 'preserved_existing';
@@ -517,7 +852,7 @@ async function ensureCategorySafe(cat) {
       if (err.status !== 404) throw err;
     }
   }
-  return upsertRow('categories', cat);
+  return upsertRow('categories', cat, knownIds);
 }
 
 async function deleteP62Row(tableId, rowId) {
@@ -539,28 +874,58 @@ async function runSeed(dataset) {
     else stats.preserved += 1;
   };
 
-  for (const src of dataset.sources) track(await upsertRow('sources', src));
-  for (const cat of dataset.categories) track(await ensureCategorySafe(cat));
-  for (const contrib of dataset.contributors) track(await upsertRow('contributors', contrib));
+  const tables = [
+    'sources',
+    'categories',
+    'contributors',
+    'crafts',
+    'craft_translations',
+    'weaving_motifs',
+    'motif_translations',
+    'cultures',
+    'culture_translations',
+    'village_history',
+    'history_translations',
+    'entity_sources',
+  ];
+  const existingByTable = new Map();
+  for (const t of tables) {
+    existingByTable.set(t, await fetchExistingRowIds(t));
+  }
+
+  for (const src of dataset.sources) track(await upsertRow('sources', src, existingByTable.get('sources')));
+  console.log('[seed] sources synced:', stats);
+
+  for (const cat of dataset.categories) track(await ensureCategorySafe(cat, existingByTable.get('categories')));
+  for (const contrib of dataset.contributors) track(await upsertRow('contributors', contrib, existingByTable.get('contributors')));
+  console.log('[seed] categories & contributors synced:', stats);
 
   for (const item of dataset.crafts) {
-    track(await upsertRow('crafts', item.row));
-    for (const tr of item.translations) track(await upsertRow('craft_translations', tr));
+    track(await upsertRow('crafts', item.row, existingByTable.get('crafts')));
+    for (const tr of item.translations) track(await upsertRow('craft_translations', tr, existingByTable.get('craft_translations')));
   }
+  console.log('[seed] crafts & translations synced:', stats);
+
   for (const item of dataset.motifs) {
-    track(await upsertRow('weaving_motifs', item.row));
-    for (const tr of item.translations) track(await upsertRow('motif_translations', tr));
+    track(await upsertRow('weaving_motifs', item.row, existingByTable.get('weaving_motifs')));
+    for (const tr of item.translations) track(await upsertRow('motif_translations', tr, existingByTable.get('motif_translations')));
   }
+  console.log('[seed] motifs & translations synced:', stats);
+
   for (const item of dataset.cultures) {
-    track(await upsertRow('cultures', item.row));
-    for (const tr of item.translations) track(await upsertRow('culture_translations', tr));
+    track(await upsertRow('cultures', item.row, existingByTable.get('cultures')));
+    for (const tr of item.translations) track(await upsertRow('culture_translations', tr, existingByTable.get('culture_translations')));
   }
+  console.log('[seed] cultures & translations synced:', stats);
+
   for (const item of dataset.history) {
-    track(await upsertRow('village_history', item.row));
-    for (const tr of item.translations) track(await upsertRow('history_translations', tr));
+    track(await upsertRow('village_history', item.row, existingByTable.get('village_history')));
+    for (const tr of item.translations) track(await upsertRow('history_translations', tr, existingByTable.get('history_translations')));
   }
+  console.log('[seed] history & translations synced:', stats);
+
   for (const link of dataset.entitySources) {
-    track(await upsertRow('entity_sources', link));
+    track(await upsertRow('entity_sources', link, existingByTable.get('entity_sources')));
   }
 
   console.log('[seed] Completed:', stats);
@@ -635,9 +1000,13 @@ async function main() {
     return;
   }
 
-  if (!API_KEY) {
-    console.error('[error] APPWRITE_API_KEY is required for live migration, seeding, or rollback.');
+  if (!API_KEY && !USE_CLI) {
+    console.error('[error] APPWRITE_API_KEY or --use-cli is required for live migration, seeding, or rollback.');
     process.exit(2);
+  }
+  if (USE_CLI && !API_KEY) {
+    const cli = resolveAppwriteCli();
+    console.log(`[transport] Using Appwrite CLI (${path.basename(cli.cmd)})`);
   }
 
   if (ROLLBACK) {
