@@ -45,7 +45,7 @@ export const CraftCard: React.FC<CraftCardProps> = ({ craft }) => {
       {/* 1. Authentic Craft Photograph or Editorial Placeholder */}
       <Link
         to={`/crafts/${craft.slug}`}
-        className="block relative aspect-4/3 bg-[#FAF6EE] overflow-hidden border-b border-[#E5DCCB]"
+        className="block relative aspect-[4/3] w-full bg-[#FAF6EE] overflow-hidden border-b border-[#E5DCCB]"
       >
         {imageUrl ? (
           <img

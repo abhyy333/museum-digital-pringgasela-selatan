@@ -47,7 +47,7 @@ export const CultureCard: React.FC<CultureCardProps> = ({ culture }) => {
       {/* 1. Authentic Photograph or Editorial Placeholder */}
       <Link
         to={`/cultures/${culture.slug}`}
-        className="block relative aspect-4/3 bg-[#FAF6EE] overflow-hidden border-b border-[#E5DCCB]"
+        className="block relative aspect-[4/3] w-full bg-[#FAF6EE] overflow-hidden border-b border-[#E5DCCB]"
       >
         {imageUrl ? (
           <img

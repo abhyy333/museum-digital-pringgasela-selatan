@@ -142,7 +142,7 @@ export const CraftDetailPage: React.FC = () => {
             media={craft.media}
             fallbackType="craft"
             title={title}
-            aspectClass="aspect-4/3"
+            aspectClass="aspect-[4/3]"
           />
         </div>
 

@@ -156,7 +156,7 @@ export const MotifDetailPage: React.FC = () => {
             media={mediaList}
             fallbackType="motif"
             title={name}
-            aspectClass="aspect-4/3"
+            aspectClass="aspect-[4/3]"
           />
 
           {mediaList.length > 0 && (
@@ -215,10 +215,12 @@ export const MotifDetailPage: React.FC = () => {
               {t('Spesifikasi Kurasi Budaya', 'Cultural Curation Specs')}
             </h4>
             <div className="space-y-2.5 text-muted">
-              <div className="flex justify-between border-b border-border/40 pb-2">
-                <span>{t('Kode Registrasi', 'Catalog Code')}</span>
-                <span className="font-mono font-semibold text-text">{motif.codeName || 'SBN-PGL'}</span>
-              </div>
+              {motif.codeName && (
+                <div className="flex justify-between border-b border-border/40 pb-2">
+                  <span>{t('Kode Registrasi', 'Catalog Code')}</span>
+                  <span className="font-mono font-semibold text-text">{motif.codeName}</span>
+                </div>
+              )}
               <div className="flex justify-between border-b border-border/40 pb-2">
                 <span>{t('Alat Tenun', 'Loom Type')}</span>
                 <span className="font-medium text-text">Gedogan (Cag-cag)</span>

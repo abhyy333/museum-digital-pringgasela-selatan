@@ -136,7 +136,7 @@ export const CultureDetailPage: React.FC = () => {
           media={culture.media}
           fallbackType="culture"
           title={title}
-          aspectClass="aspect-16/9"
+          aspectClass="aspect-[16/9]"
         />
       </div>
 

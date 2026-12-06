@@ -15,7 +15,7 @@ interface MediaGalleryViewerProps {
 export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
   media = [],
   title,
-  aspectClass = 'aspect-4/3',
+  aspectClass = 'aspect-[4/3]',
 }) => {
   const { locale, t } = useLanguage();
   const [selectedIdx, setSelectedIdx] = useState(0);
