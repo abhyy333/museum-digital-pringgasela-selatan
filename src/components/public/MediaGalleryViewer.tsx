@@ -2,26 +2,20 @@ import React, { useState } from 'react';
 import { Film, Music, FileText, Sparkles, ExternalLink, Camera } from 'lucide-react';
 import { ResolvedMediaItem } from '../../types/schema';
 import { useLanguage } from '../../context/LanguageContext';
-import { getFallbackImage, getFilePreviewUrl, getFileViewUrl, resolveMediaFileId } from '../../utils/media';
+import { EditorialMediaPlaceholder } from './EditorialMediaPlaceholder';
+import { getFilePreviewUrl, getFileViewUrl, resolveMediaFileId } from '../../utils/media';
 
 interface MediaGalleryViewerProps {
   media?: ResolvedMediaItem[];
   fallbackType: 'motif' | 'craft' | 'culture';
   title: string;
   aspectClass?: string;
-  entitySlug?: string;
-  subType?: string;
-  codeName?: string;
 }
 
 export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
   media = [],
-  fallbackType,
   title,
   aspectClass = 'aspect-4/3',
-  entitySlug,
-  subType,
-  codeName,
 }) => {
   const { locale, t } = useLanguage();
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -46,30 +40,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
   return (
     <div className="space-y-4">
       <div
-        className={`rounded-2xl border border-border overflow-hidden bg-sand-100 ${aspectClass} shadow-sm relative group`}
+        className={`rounded-[2px] border border-[#DDD2BE] overflow-hidden bg-[#FAF6EE] ${aspectClass} relative`}
       >
         {!activeFileId ? (
-          <div className="relative w-full h-full">
-            <img
-              src={getFallbackImage(fallbackType, {
-                slug: entitySlug,
-                title,
-                subType,
-                codeName,
-              })}
-              alt={title}
-              className="w-full h-full object-cover opacity-90"
-            />
-            <div className="absolute inset-x-4 bottom-4 p-3 rounded-xl bg-charcoal/85 text-ivory backdrop-blur-xs border border-sand-200/20 flex items-center gap-2.5 text-xs">
-              <Camera className="w-4 h-4 text-sand-200 shrink-0" />
-              <span>
-                {t(
-                  'Ilustrasi arsip sementara. Foto autentik lapangan dari Desa Pringgasela Selatan sedang dalam proses dokumentasi.',
-                  'Archival placeholder visual. Authentic field photography from Desa Pringgasela Selatan is awaiting authorized documentation.'
-                )}
-              </span>
-            </div>
-          </div>
+          <EditorialMediaPlaceholder />
         ) : activeMediaType === 'video' ? (
           <video
             key={activeFileId}
@@ -118,10 +92,19 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           <img
             src={viewUrl}
             alt={altText}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+            className="w-full h-full object-cover object-center"
           />
         )}
       </div>
+
+      {!activeFileId && (
+        <p className="text-xs text-[#6B6155]">
+          {t(
+            'Foto dokumentasi asli beresolusi tinggi untuk koleksi ini sedang dalam tahap pengumpulan bersama penenun dan pengelola desa.',
+            'High-resolution authentic field photography for this entry is currently being prepared with village weavers and curators.'
+          )}
+        </p>
+      )}
 
       {(caption || activeItem?.photographer) && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted">
@@ -146,10 +129,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                 key={`${fid}-${idx}`}
                 type="button"
                 onClick={() => setSelectedIdx(idx)}
-                className={`relative w-24 h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 bg-sand-100 ${
+                className={`relative w-24 h-16 rounded-[2px] overflow-hidden border transition-all shrink-0 bg-[#FAF6EE] ${
                   isSelected
-                    ? 'border-primary ring-2 ring-primary/20'
-                    : 'border-border hover:border-secondary'
+                    ? 'border-[#984323] ring-2 ring-[#984323]/20'
+                    : 'border-[#DDD2BE] hover:border-[#984323]/60'
                 }`}
               >
                 {mType === 'video' ? (
@@ -171,12 +154,13 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                   <img
                     src={getFilePreviewUrl(fid, { width: 150, height: 100 })}
                     alt={m.captionId || `${title} ${idx + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                   />
                 )}
                 {m.isPatternDiagram && (
                   <span className="absolute bottom-0 inset-x-0 bg-primary/90 text-white text-[9px] font-bold py-0.5 text-center flex items-center justify-center gap-0.5">
-                    <Sparkles className="w-2.5 h-2.5" /> Diagram
+                    <Sparkles className="w-2.5 h-2.5" />
+                    {t('Pola', 'Pattern')}
                   </span>
                 )}
               </button>

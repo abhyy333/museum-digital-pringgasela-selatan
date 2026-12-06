@@ -129,11 +129,6 @@ export const MotifDetailPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-2">
-          {motif.codeName && (
-            <span className="px-3 py-1 rounded-md bg-sand-900 text-sand-100 font-mono text-xs font-medium tracking-wider">
-              {motif.codeName}
-            </span>
-          )}
           <Badge variant="primary" size="md">
             {t('Motif Tenun Pringgasela', 'Pringgasela Weaving Motif')}
           </Badge>
@@ -161,8 +156,6 @@ export const MotifDetailPage: React.FC = () => {
             media={mediaList}
             fallbackType="motif"
             title={name}
-            entitySlug={motif.slug}
-            codeName={motif.codeName || undefined}
             aspectClass="aspect-4/3"
           />
 

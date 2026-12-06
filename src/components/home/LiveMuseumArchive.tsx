@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { WeavingMotif, VillageHistory, Culture } from '../../types/schema';
 import { getFilePreviewUrl, resolveMediaFileId } from '../../utils/media';
 import { pickTranslation } from '../../utils/i18n';
+import { EditorialMediaPlaceholder } from '../public/EditorialMediaPlaceholder';
 
 interface LiveMuseumArchiveProps {
   motifs: WeavingMotif[];
@@ -111,9 +112,7 @@ export const LiveMuseumArchive: React.FC<LiveMuseumArchiveProps> = ({
             {motifs.slice(0, 1).map((motif) => {
               const trans = pickTranslation(motif.translations, locale);
               const mediaId = resolveMediaFileId(motif.media?.[0]);
-              const imgUrl = mediaId
-                ? getFilePreviewUrl(mediaId, { width: 800, height: 500 })
-                : '/assets/collection-motif-tenun.webp';
+              const imgUrl = mediaId ? getFilePreviewUrl(mediaId, { width: 800, height: 500 }) : '';
 
               return (
                 <article
@@ -121,20 +120,23 @@ export const LiveMuseumArchive: React.FC<LiveMuseumArchiveProps> = ({
                   className="bg-[#FAF5EB] border border-[#D7CBB6] flex flex-col justify-between overflow-hidden"
                 >
                   <div>
-                    <div className="aspect-[16/10] bg-[#E8DEC9] overflow-hidden">
-                      <img
-                        src={imgUrl}
-                        alt={trans?.name || motif.slug}
-                        width={800}
-                        height={500}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="aspect-[16/10] bg-[#FAF6EE] border-b border-[#E5DCCB] overflow-hidden">
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt={trans?.name || motif.slug}
+                          width={800}
+                          height={500}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-center"
+                        />
+                      ) : (
+                        <EditorialMediaPlaceholder compact />
+                      )}
                     </div>
                     <div className="p-5 space-y-2">
                       <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#9A4428] font-semibold">
                         <span>{t('Entri Motif', 'Motif Entry')}</span>
-                        {motif.codeName && <span className="font-mono text-[#5A5248]">{motif.codeName}</span>}
                       </div>
                       <h3 className="font-serif text-xl font-bold text-[#23211E]">
                         {trans?.name || motif.slug}
@@ -161,9 +163,7 @@ export const LiveMuseumArchive: React.FC<LiveMuseumArchiveProps> = ({
             {cultures.slice(0, 1).map((culture) => {
               const trans = pickTranslation(culture.translations, locale);
               const mediaId = resolveMediaFileId(culture.media?.[0]);
-              const imgUrl = mediaId
-                ? getFilePreviewUrl(mediaId, { width: 800, height: 500 })
-                : '/assets/collection-arsitektur.webp';
+              const imgUrl = mediaId ? getFilePreviewUrl(mediaId, { width: 800, height: 500 }) : '';
 
               return (
                 <article
@@ -171,15 +171,19 @@ export const LiveMuseumArchive: React.FC<LiveMuseumArchiveProps> = ({
                   className="bg-[#FAF5EB] border border-[#D7CBB6] flex flex-col justify-between overflow-hidden"
                 >
                   <div>
-                    <div className="aspect-[16/10] bg-[#E8DEC9] overflow-hidden">
-                      <img
-                        src={imgUrl}
-                        alt={trans?.title || culture.slug}
-                        width={800}
-                        height={500}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="aspect-[16/10] bg-[#FAF6EE] border-b border-[#E5DCCB] overflow-hidden">
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt={trans?.title || culture.slug}
+                          width={800}
+                          height={500}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-center"
+                        />
+                      ) : (
+                        <EditorialMediaPlaceholder compact />
+                      )}
                     </div>
                     <div className="p-5 space-y-2">
                       <span className="text-[11px] uppercase tracking-wider text-[#9A4428] font-semibold block">

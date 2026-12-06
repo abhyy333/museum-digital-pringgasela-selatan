@@ -120,11 +120,21 @@ function runEditorialAndFileChecks() {
     assert.equal(coordRegex.test(JSON.stringify(p)), false, `Unverified GPS coordinates found in ${p.$id}`);
   }
 
-  // Check initial 7 motifs present in Collection 9
+  // Check initial 7 motifs present in Collection 9 without synthetic codeName identifiers
   const motifTextAll = JSON.stringify(PHASE6_2_MOTIFS).toLowerCase();
   for (const m of ['sundawa', 'sari menanti', 'ragi genep', 'pucuk rebung', 'abayan', 'ragi poposan', 'ragi tunggul']) {
     assert.ok(motifTextAll.includes(m), `Motif encyclopedia missing initial motif: ${m}`);
   }
+  for (const m of PHASE6_2_MOTIFS) {
+    assert.equal(m.codeName, null, `${m.$id} must not carry fabricated motif codeName`);
+  }
+
+  // Ensure artificial SVG motif artwork is absent from media utilities & public collection cards
+  const mediaUtilSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/utils/media.ts'), 'utf8');
+  assert.equal(mediaUtilSrc.includes('<polygon'), false, 'Artificial SVG motif geometry must not exist in media.ts');
+  assert.equal(mediaUtilSrc.includes('renderMotifArtwork'), false, 'Artificial motif renderer must be removed');
+  const placeholderSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/public/EditorialMediaPlaceholder.tsx'), 'utf8');
+  assert.ok(placeholderSrc.includes('Dokumentasi sedang disiapkan'), 'Editorial placeholder label missing');
 
   console.log('[ok] Editorial integrity, motif coverage, heritage places & zero em-dash checks passed');
 }

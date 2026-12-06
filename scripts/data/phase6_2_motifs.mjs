@@ -3,7 +3,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-sundawa',
     slug: 'motif-sundawa',
-    codeName: 'SND-PGL',
+    codeName: null,
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
@@ -65,7 +65,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-sari-menanti',
     slug: 'motif-sari-menanti',
-    codeName: 'SMN-PGL',
+    codeName: null,
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
@@ -127,7 +127,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-pucuk-rebung',
     slug: 'motif-pucuk-rebung',
-    codeName: 'PRB-PGL',
+    codeName: null,
     categoryId: 'p62-cat-motif-flora-alam',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
@@ -189,7 +189,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-bayanan-lama',
     slug: 'motif-ragi-bayanan-lama',
-    codeName: 'BYL-PGL',
+    codeName: null,
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
@@ -239,7 +239,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-abayan',
     slug: 'motif-abayan',
-    codeName: 'ABY-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
@@ -295,7 +295,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-ragi-genep',
     slug: 'motif-ragi-genep',
-    codeName: 'RGN-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: null,
@@ -345,7 +345,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-ragi-poposan',
     slug: 'motif-ragi-poposan',
-    codeName: 'RPS-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: null,
@@ -401,7 +401,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-ragi-tunggul',
     slug: 'motif-ragi-tunggul',
-    codeName: 'RTG-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: 'p62-contrib-siti-hidayati',
@@ -463,7 +463,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-kembang-mudi',
     slug: 'motif-ragi-kembang-mudi',
-    codeName: 'KMD-PGL',
+    codeName: null,
     categoryId: 'p62-cat-motif-flora-alam',
     primaryCraftId: 'p62-craft-tenun-gedogan',
     contributorId: 'p62-contrib-knp',
@@ -513,7 +513,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-pancor-boros',
     slug: 'motif-pancor-boros',
-    codeName: 'PCB-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: null,
     contributorId: null,
@@ -567,7 +567,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-dulang-emas',
     slug: 'motif-dulang-emas-berandangan',
-    codeName: 'DEB-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-pusaka',
     primaryCraftId: null,
     contributorId: null,
@@ -621,7 +621,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-ulatan-pagar',
     slug: 'motif-ulatan-pagar',
-    codeName: 'UPG-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: null,
     contributorId: null,
@@ -675,7 +675,7 @@ export const PHASE6_2_MOTIFS = [
   {
     $id: 'p62-motif-ragi-poleng',
     slug: 'motif-ragi-poleng',
-    codeName: 'RPL-PRG',
+    codeName: null,
     categoryId: 'p62-cat-motif-geometris',
     primaryCraftId: null,
     contributorId: null,
