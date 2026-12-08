@@ -63,9 +63,9 @@ export const CollectionShowcase: React.FC = () => {
   return (
     <section
       aria-labelledby="koleksi-unggulan-heading"
-      className="relative archival-paper-canvas border-b border-[#D9CCB9] overflow-hidden"
+      className="relative archival-paper-canvas border-b border-[#DDD2BE]"
     >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 xl:px-14 py-11 sm:py-14">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 xl:px-14 py-9 sm:py-11">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
           {/* Left Column: Editorial Intro (3 of 12 cols on desktop) */}
           <div className="lg:col-span-3 lg:pr-6 lg:border-r lg:border-[#D7CBB6] space-y-2.5">
