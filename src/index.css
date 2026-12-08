@@ -64,84 +64,41 @@
 }
 
 /* ============================================================================
-   HERO STAGE — LAYERED 3D CANVAS ARCHITECTURE (CSS Variables & Anchors)
-   All layer coordinates are relative to HeroStage via cqw (container width %)
+   HERO STAGE — CONTAINED LAYERED EDITORIAL CANVAS
+   All visual layers are anchored relative to `.hero-visual-stage` (not viewport)
+   so the foreground textile extends beyond the archival frame without ever
+   overlapping left-column copy, CTAs, or the Featured Collections section.
    ============================================================================ */
 .hero-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  --ornament-left-width: 18px;
+  --ornament-right-width: 44px;
+}
+
+.hero-visual-stage {
   container-type: inline-size;
   position: relative;
+  isolation: isolate;
   width: 100%;
+  aspect-ratio: 100 / 58;
 
-  /* Desktop anchor variables (tuned to IMAGE B proportions & locked master ratios) */
-  --hero-min-height: clamp(435px, 42.2cqw, 620px);
-  --ornament-left-width: clamp(14px, 1.65cqw, 26px);
-  --ornament-right-width: clamp(46px, 5.1cqw, 82px);
+  /* Normalized layer coordinates derived from master composition ratios */
+  --frame-left: 35.82cqw;
+  --frame-top: 4.44cqw;
+  --frame-width: 63.01cqw;
 
-  /* Layer 2: Archival Photograph & Frame (starts at ~45.4% of HeroStage) */
-  --frame-left: 45.4cqw;
-  --frame-top: 4.4cqw;
-  --frame-width: 48.2cqw;
+  --weaver-left: 24.58cqw;
+  --weaver-top: 0.78cqw;
+  --weaver-width: 74.25cqw;
 
-  /* Layer 3: Weaver + Loom + Woven Mat Cutout */
-  --weaver-left: 36.8cqw;
-  --weaver-top: 1.6cqw;
-  --weaver-width: 56.8cqw;
-  --weaver-scale: 1;
-
-  /* Layer 4: Foreground Woven Fabric (mathematically locked to loom beam & weaver knees) */
+  /* Foreground textile mathematically locked to loom beam & weaver knees */
   --fabric-left: calc(var(--weaver-left) - var(--weaver-width) * 0.32534);
   --fabric-top: calc(var(--weaver-top) + var(--weaver-width) * 0.36530);
   --fabric-width: calc(var(--weaver-width) * 0.81050);
-  --fabric-scale: 1;
-  --fabric-rotate: 0deg;
 
-  /* Layer 5: Natural Shadow Controls */
   --shadow-intensity: 1;
-}
-
-/* Tablet Landscape / Small Laptop (1024px - 1180px) */
-@media (max-width: 1180px) and (min-width: 1024px) {
-  .hero-stage {
-    --hero-min-height: clamp(415px, 43.2cqw, 510px);
-    --ornament-left-width: 16px;
-    --ornament-right-width: 46px;
-    --frame-left: 46.2cqw;
-    --frame-top: 4.8cqw;
-    --frame-width: 48.8cqw;
-    --weaver-left: 37.5cqw;
-    --weaver-top: 2cqw;
-    --weaver-width: 57.5cqw;
-  }
-}
-
-/* Tablet Portrait (640px - 1023px): stacked editorial two-tier stage */
-@media (max-width: 1023px) and (min-width: 640px) {
-  .hero-stage {
-    --hero-min-height: auto;
-    --ornament-left-width: 12px;
-    --ornament-right-width: 34px;
-    --frame-left: 31.5cqw;
-    --frame-top: 4.8cqw;
-    --frame-width: 60.5cqw;
-    --weaver-left: 22.5cqw;
-    --weaver-top: 1.4cqw;
-    --weaver-width: 68cqw;
-  }
-}
-
-/* Mobile (< 640px): clean vertical editorial stack, no text/image overlap */
-@media (max-width: 639px) {
-  .hero-stage {
-    --hero-min-height: auto;
-    --ornament-left-width: 0px;
-    --ornament-right-width: 0px;
-    --frame-left: 34cqw;
-    --frame-top: 4.6cqw;
-    --frame-width: 63.5cqw;
-    --weaver-left: 24.5cqw;
-    --weaver-top: 1.2cqw;
-    --weaver-width: 73cqw;
-  }
 }
 
 /* Legacy Indigo Textile Helpers preserved for Admin / Detail views */
