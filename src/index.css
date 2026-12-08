@@ -4,8 +4,8 @@
 
 @layer base {
   body {
-    background-color: #f3ece0;
-    color: #23211e;
+    background-color: #f3eee5;
+    color: #25221f;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
@@ -16,7 +16,7 @@
     letter-spacing: -0.015em;
   }
 
-  /* Accessible interaction affordances & focus rings (R-32, R-39) */
+  /* Accessible interaction affordances & focus rings */
   a[href],
   button:not(:disabled),
   summary,
@@ -34,17 +34,17 @@
   }
 
   :focus-visible {
-    outline: 2px solid #9a4428;
+    outline: 2px solid #984323;
     outline-offset: 2px;
   }
 }
 
 /* ============================================================================
-   LAYER 0 — GLOBAL ARCHIVAL PAPER CANVAS
-   High-resolution seamless handmade cotton-linen paper texture + warm tonal depth
+   GLOBAL ARCHIVAL PAPER CANVAS
+   Handmade cotton-linen paper texture + warm tonal depth
    ============================================================================ */
 .archival-paper-canvas {
-  background-color: #f3ece0;
+  background-color: #f3eee5;
   background-image:
     radial-gradient(ellipse 85% 60% at 25% 15%, rgba(255, 251, 244, 0.42) 0%, transparent 70%),
     radial-gradient(ellipse 75% 70% at 85% 85%, rgba(223, 209, 185, 0.28) 0%, transparent 72%),
@@ -53,98 +53,37 @@
   background-repeat: no-repeat, no-repeat, repeat;
 }
 
-/* Subtle warmer archival band for Curatorial section */
+/* Subtle warmer archival band for Curatorial & Footer sections */
 .archival-paper-band {
-  background-color: #ebe2d2;
+  background-color: #e9dfd0;
   background-image:
-    linear-gradient(180deg, rgba(226, 214, 194, 0.42) 0%, rgba(235, 226, 210, 0.25) 50%, rgba(220, 206, 184, 0.38) 100%),
+    linear-gradient(180deg, rgba(226, 214, 194, 0.42) 0%, rgba(233, 223, 208, 0.25) 50%, rgba(220, 206, 184, 0.38) 100%),
     url('/assets/paper-canvas.webp');
   background-size: 100% 100%, 720px 720px;
   background-repeat: no-repeat, repeat;
 }
 
-/* ============================================================================
-   HERO STAGE — LAYERED 3D CANVAS ARCHITECTURE (CSS Variables & Anchors)
-   All layer coordinates are relative to HeroStage via cqw (container width %)
-   ============================================================================ */
-.hero-stage {
-  container-type: inline-size;
-  position: relative;
-  width: 100%;
-
-  /* Desktop anchor variables (tuned to IMAGE B proportions & locked master ratios) */
-  --hero-min-height: clamp(435px, 42.2cqw, 620px);
-  --ornament-left-width: clamp(14px, 1.65cqw, 26px);
-  --ornament-right-width: clamp(46px, 5.1cqw, 82px);
-
-  /* Layer 2: Archival Photograph & Frame (starts at ~45.4% of HeroStage) */
-  --frame-left: 45.4cqw;
-  --frame-top: 4.4cqw;
-  --frame-width: 48.2cqw;
-
-  /* Layer 3: Weaver + Loom + Woven Mat Cutout */
-  --weaver-left: 36.8cqw;
-  --weaver-top: 1.6cqw;
-  --weaver-width: 56.8cqw;
-  --weaver-scale: 1;
-
-  /* Layer 4: Foreground Woven Fabric (mathematically locked to loom beam & weaver knees) */
-  --fabric-left: calc(var(--weaver-left) - var(--weaver-width) * 0.32534);
-  --fabric-top: calc(var(--weaver-top) + var(--weaver-width) * 0.36530);
-  --fabric-width: calc(var(--weaver-width) * 0.81050);
-  --fabric-scale: 1;
-  --fabric-rotate: 0deg;
-
-  /* Layer 5: Natural Shadow Controls */
-  --shadow-intensity: 1;
-}
-
-/* Tablet Landscape / Small Laptop (1024px - 1180px) */
-@media (max-width: 1180px) and (min-width: 1024px) {
-  .hero-stage {
-    --hero-min-height: clamp(415px, 43.2cqw, 510px);
-    --ornament-left-width: 16px;
-    --ornament-right-width: 46px;
-    --frame-left: 46.2cqw;
-    --frame-top: 4.8cqw;
-    --frame-width: 48.8cqw;
-    --weaver-left: 37.5cqw;
-    --weaver-top: 2cqw;
-    --weaver-width: 57.5cqw;
+/* Controlled Editorial Entrance Animation */
+@keyframes editorialFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Tablet Portrait (640px - 1023px): stacked editorial two-tier stage */
-@media (max-width: 1023px) and (min-width: 640px) {
-  .hero-stage {
-    --hero-min-height: auto;
-    --ornament-left-width: 12px;
-    --ornament-right-width: 34px;
-    --frame-left: 31.5cqw;
-    --frame-top: 4.8cqw;
-    --frame-width: 60.5cqw;
-    --weaver-left: 22.5cqw;
-    --weaver-top: 1.4cqw;
-    --weaver-width: 68cqw;
-  }
+.hero-editorial-enter {
+  animation: editorialFadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Mobile (< 640px): clean vertical editorial stack, no text/image overlap */
-@media (max-width: 639px) {
-  .hero-stage {
-    --hero-min-height: auto;
-    --ornament-left-width: 0px;
-    --ornament-right-width: 0px;
-    --frame-left: 34cqw;
-    --frame-top: 4.6cqw;
-    --frame-width: 63.5cqw;
-    --weaver-left: 24.5cqw;
-    --weaver-top: 1.2cqw;
-    --weaver-width: 73cqw;
-  }
+.hero-visual-enter {
+  animation: editorialFadeUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
 
-/* Legacy Indigo Textile Helpers preserved for Admin / Detail views */
+/* Subtle Textile Accent Helpers preserved for Admin / Detail views */
 .bg-indigo-textile {
   background-color: #0b1623;
   background-image:
@@ -179,5 +118,5 @@
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9a4428;
+  background: #984323;
 }
