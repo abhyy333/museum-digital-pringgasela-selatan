@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Filter, Compass } from 'lucide-react';
+import { Compass } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { publicApi } from '../../appwrite/publicApi';
 import { WeavingMotif, Category } from '../../types/schema';
 import { MotifCard } from '../../components/public/MotifCard';
+import { CollectionFilterBar } from '../../components/public/CollectionFilterBar';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -92,48 +93,22 @@ export const MotifsPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Search and Filters Toolbar */}
-      <div className="bg-surface p-4 sm:p-6 rounded-2xl border border-border shadow-xs flex flex-col md:flex-row gap-4 justify-between items-center">
-        {/* Search Input */}
-        <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('Cari nama motif, kode, filosofi...', 'Search motif name, code, meaning...')}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-sand-50 focus:bg-surface focus:border-primary focus:outline-hidden text-sm transition-all"
-          />
-        </div>
-
-        {/* Category Filter Buttons */}
-        <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-          <Filter className="w-4 h-4 text-muted shrink-0 mr-1 hidden sm:block" />
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-              selectedCategory === 'all'
-                ? 'bg-primary text-surface shadow-xs'
-                : 'bg-sand-100 text-text hover:bg-sand-200'
-            }`}
-          >
-            {t('Semua Kategori', 'All Categories')}
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.$id}
-              onClick={() => setSelectedCategory(cat.$id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                selectedCategory === cat.$id
-                  ? 'bg-primary text-surface shadow-xs'
-                  : 'bg-sand-100 text-text hover:bg-sand-200'
-              }`}
-            >
-              {locale === 'en' ? cat.nameEn : cat.nameId}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Search and Wrapping Category Filters */}
+      <CollectionFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={t('Cari nama motif, kode, filosofi...', 'Search motif name, code, meaning...')}
+        filterLabel={t('Kategori', 'Categories')}
+        selectedId={selectedCategory}
+        onSelect={setSelectedCategory}
+        items={[
+          { id: 'all', label: t('Semua Kategori', 'All Categories') },
+          ...categories.map((cat) => ({
+            id: cat.$id,
+            label: locale === 'en' ? cat.nameEn : cat.nameId,
+          })),
+        ]}
+      />
 
       {/* Content Rendering */}
       {loading ? (

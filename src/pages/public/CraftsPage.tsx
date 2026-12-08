@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { publicApi } from '../../appwrite/publicApi';
 import { Craft } from '../../types/schema';
 import { CraftCard } from '../../components/public/CraftCard';
+import { CollectionFilterBar } from '../../components/public/CollectionFilterBar';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -89,35 +90,19 @@ export const CraftsPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="bg-surface p-4 sm:p-6 rounded-2xl border border-border shadow-xs flex flex-col md:flex-row gap-4 justify-between items-center">
-        <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('Cari nama tenun, teknik, bahan...', 'Search craft title, technique...')}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-sand-50 focus:bg-surface focus:border-primary focus:outline-hidden text-sm"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-          {craftTypes.map((type) => (
-            <button
-              key={type.key}
-              onClick={() => setSelectedType(type.key)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                selectedType === type.key
-                  ? 'bg-secondary text-surface shadow-xs'
-                  : 'bg-sand-100 text-text hover:bg-sand-200'
-              }`}
-            >
-              {t(type.labelId, type.labelEn)}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Search and Wrapping Type Filters */}
+      <CollectionFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={t('Cari nama tenun, teknik, bahan...', 'Search craft title, technique...')}
+        filterLabel={t('Jenis Kriya', 'Craft Type')}
+        selectedId={selectedType}
+        onSelect={setSelectedType}
+        items={craftTypes.map((type) => ({
+          id: type.key,
+          label: t(type.labelId, type.labelEn),
+        }))}
+      />
 
       {/* Grid */}
       {loading ? (

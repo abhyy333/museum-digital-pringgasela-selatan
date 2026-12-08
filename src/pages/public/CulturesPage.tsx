@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, ShieldCheck, Filter } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { publicApi } from '../../appwrite/publicApi';
 import { Category, Culture } from '../../types/schema';
 import { CultureCard } from '../../components/public/CultureCard';
+import { CollectionFilterBar } from '../../components/public/CollectionFilterBar';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -96,48 +97,22 @@ export const CulturesPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Search & Category Filter Bar */}
-      <div className="bg-surface p-4 sm:p-6 rounded-2xl border border-border shadow-xs flex flex-col md:flex-row gap-4 justify-between items-center">
-        <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('Cari tradisi, seni, atau tempat warisan...', 'Search tradition, art, or heritage site...')}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-sand-50 focus:bg-surface focus:border-primary focus:outline-hidden text-sm min-h-[44px]"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-          <Filter className="w-4 h-4 text-muted shrink-0 mr-1 hidden sm:block" />
-          <button
-            type="button"
-            onClick={() => handleSelectCategory('all')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[40px] cursor-pointer ${
-              selectedCategory === 'all'
-                ? 'bg-primary text-surface shadow-xs'
-                : 'bg-sand-100 text-text hover:bg-sand-200'
-            }`}
-          >
-            {t('Semua Arsip', 'All Archives')}
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.$id}
-              type="button"
-              onClick={() => handleSelectCategory(cat.$id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[40px] cursor-pointer ${
-                selectedCategory === cat.$id
-                  ? 'bg-primary text-surface shadow-xs'
-                  : 'bg-sand-100 text-text hover:bg-sand-200'
-              }`}
-            >
-              {locale === 'en' ? cat.nameEn : cat.nameId}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Search & Wrapping Category Filters */}
+      <CollectionFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={t('Cari tradisi, seni, atau tempat warisan...', 'Search tradition, art, or heritage site...')}
+        filterLabel={t('Kategori', 'Categories')}
+        selectedId={selectedCategory}
+        onSelect={handleSelectCategory}
+        items={[
+          { id: 'all', label: t('Semua Kategori', 'All Categories') },
+          ...categories.map((cat) => ({
+            id: cat.$id,
+            label: locale === 'en' ? cat.nameEn : cat.nameId,
+          })),
+        ]}
+      />
 
       {/* Grid */}
       {loading ? (
